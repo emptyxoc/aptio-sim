@@ -1,7 +1,7 @@
 # ASUS interface resources
 
 How ASUS stores pictures, colours, fonts, texts and layout, and how to use what `extractAsus` returns.
-Facts come from the local images only. "Code" means read in the disassembly of AMITSE; nothing was executed. Code addresses are for Maximus VII Impact 3503 unless noted.
+Facts come from the firmware files. "Code" means read in the disassembly of AMITSE; nothing was executed. Code addresses are for Maximus VII Impact 3503 unless noted.
 
 **Proven** = read in the code, or the stored data leaves no other reading, or an exact match with a screenshot. **Inferred** = fits everything seen, not confirmed.
 
@@ -10,7 +10,7 @@ Facts come from the local images only. "Code" means read in the disassembly of A
 **Found as data** in every ASUS image from Maximus VII Impact (2014) to Z890 Apex and B850-I Neo (2026).
 The interface module AMITSE (`B1DA0ADF-4F77-4070-A88E-BFFE1C60529A`) holds complete page trees: parents, positions, sizes, colours, fonts, picture numbers and string numbers.
 Not everything is placed by data: menu rows, tab buttons and hardware monitor values are created by code from style lists without a widget (role `templates`).
-P8Z68-V and Rampage IV Extreme do not use this scheme. Their layout has not been searched for yet.
+Boards before that, such as P8Z68-V and Rampage IV Extreme, do not use this scheme: [pack-asus-2011.md](pack-asus-2011.md).
 
 ## Pictures
 
@@ -77,7 +77,7 @@ The loop at 0x3DF7C copies these fields for a fixed count of 18 nodes, which equ
 
 **The same style number has other values in other sheets.** `layouts` already resolves every page to its own sheet. If the code that loads the table also loads the sheet, the node origin is `extracted`. Otherwise the closest fitting sheet is used and the origin is `inferred`, rule `nearest-style-sheet` (13 of 34 pages on Gene 1602, 9 of 26 on Maximus VII, 31 of 57 on Z890).
 
-**B850-I Neo** has every sheet three times: 1024x768, **1600x1200** and 1920x1080. It also uses property numbers 401 to 442, which no other image here has. Until 25 Dec 2026 the reader stopped at them, so its sheets fell into pieces and its pages got wrong ones. All its sheets are now read whole, apart from two short ones (15BFD8, 15C2D8) and the date page (22E050, 22FCA0). Storage types of the new numbers were not read from the code; every value fits 32 bits.
+**B850-I Neo** has every sheet three times: 1024x768, **1600x1200** and 1920x1080. It also uses property numbers 401 to 442, which no other image here has. All its sheets are read whole, apart from two short ones (15BFD8, 15C2D8) and the date page (22E050, 22FCA0). Storage types of the new numbers were not read from the code; every value fits 32 bits.
 
 | Number | Meaning | Status |
 |---|---|---|
@@ -87,10 +87,10 @@ The loop at 0x3DF7C copies these fields for a fixed count of 18 nodes, which equ
 
 ### Coordinates
 
-- x and y are **relative to the parent** (proven on screenshots by pack-asus; 93 % of the children on Gene 1602 also lie fully inside their parent).
+- x and y are **relative to the parent** (proven on screenshots; 93 % of the children on Gene 1602 also lie fully inside their parent).
 - `LayoutPage.native` is the resolution of the values. Maximus VII to Z790 and B550: **1024x768**. Z890 and B850: every page twice, **1920x1080** and **1024x768**.
 - Scaling: the code computes screen width / 1024 and screen height / 768 and multiplies every x, y, width, height and font size (0x6FB27, 0x4E1E8). At 1024x768 both are 1.
-- How Z890 chooses between its two sets is not proven. pack-asus saw 1920x1080 with "Full HD Setup" = Enabled.
+- How Z890 chooses between its two sets is not proven. A screenshot in 1920x1080 shows "Full HD Setup" = Enabled.
 
 ### State slots
 
@@ -216,14 +216,13 @@ The `font` property is the GUID of the module that holds the file: `FontRef.orig
 
 ~ = the style sheet is the closest fitting one, not proven by code.
 
-Style lists for controls made at run time (role `templates`), Gene 1602, matched to screenshots by pack-asus: `P@134590` tab buttons, `P@1318F0` hardware monitor (styles 7828-782F), `P@134AB0` menu rows (42 styles, 10001-10023), `P@138050` breadcrumb line.
+Style lists for controls made at run time (role `templates`), Gene 1602, matched to screenshots: `P@134590` tab buttons, `P@1318F0` hardware monitor (styles 7828-782F), `P@134AB0` menu rows (42 styles, 10001-10023), `P@138050` breadcrumb line.
 
 ## Shared engine or ASUS only
 
-- **Shared with MSI, probably AMI's own engine:** node and style records, property numbers from 12D on, class numbers. `assets-gigabyte` found the same records in MSI X870 and Z890. The decoder is therefore in `src/common/widget-tables` without ASUS parts. Class test, resolution and page names are options.
+- **Shared with MSI, probably AMI's own engine:** node and style records, property numbers from 12D on, class numbers. MSI X870 and Z890 hold the same records ([pack-msi.md](pack-msi.md)). The decoder is therefore in `src/common/widget-tables` without ASUS parts. Class test, resolution and page names are options.
 - **ASUS only so far:** the `.RES` packs, the pack GUID, page roles by root style.
 
 ## Dumps
 
-`node packages/interface-assets/tools/contact-sheet-asus.ts asus-m11-gene-1602` writes pictures, `index.html`, `layout.json` and `layout.txt` to `extracted-local/asus/<image>/`.
-Present: Gene 1602, Maximus VII Impact 3503, Z890 Apex 3402, B850-I Neo 1804, B550-Plus 3645.
+`node packages/interface-assets/tools/contact-sheet-asus.ts asus-m11-gene-1602` writes pictures, `index.html`, `layout.json` and `layout.txt` of a BIOS file you have. The output is not part of this project.

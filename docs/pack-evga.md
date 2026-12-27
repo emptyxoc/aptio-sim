@@ -1,6 +1,6 @@
 # EVGA
 
-Pack `evga` in `packages/interface-packs/src/evga`, 1024x768. Boards opened: Z590 Dark (207T00) and "151-SX-E299" (XOC_X004, X299).
+Pack `evga` in `packages/interface-packs/src/evga`, 1024x768. Boards opened: Z590 Dark (207T00) and X299 Dark, "151-SX-E299" (XOC_X004).
 
 ## What comes from the file
 - Family: a single background picture `EFCB2FDB` plus the digit picture `00000000-0000-0000-0002-000000000000`.

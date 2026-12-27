@@ -13,7 +13,7 @@ How: read on 20+ images from 2011 to 2025. Every record lands exactly on an opco
 | Header offset | Content |
 |---|---|
 | 0x00 | `$SPF` |
-| 0x04 | u16 version, 0x200 in every image |
+| 0x04 | u16 version, 0x200; 0x102 with forms of the EFI Framework (section 7) |
 | 0x2C | page table |
 | 0x30 | base of the control records |
 | 0x34 | variable table |
@@ -61,7 +61,7 @@ Tables are a u32 count and u32 offsets. Offsets count from the table itself; pag
 ### Suspected or unknown
 - Whether a tab can be switched off in code. ASRock Z97 OC Formula has a "Chipset" tab in all lists, but the manual's contents do not name it. No record field marks it.
 - RAMPAGE IV EXTREME lists Exit before Tool; the manual of its sister board (RAMPAGE IV GENE) has Tool before Exit.
-- MSI draws its own menu. A table {GUID, u32 form, u32 text id} exists in the X870 image (AMITSE 0x374AE8) and is not used yet. MSI tabs are therefore AMI's, not MSI's.
+- MSI draws its own menu. A table {GUID, u32 form, u32 text id} exists in the X870 image (AMITSE 0x374AE8) and is not used yet. The tab list is therefore AMI's; the MSI packs place the menus by name.
 - `EsaFull` (`A2DF5376-...`) was in none of the images.
 
 ## 3. Access level (control +0x1C)
@@ -101,7 +101,7 @@ Gigabyte does not show AMI's tabs. A table of 8-byte records {u16 code, a, b, c}
 
 Prompt numbers from 0xFE00 up are matched by text through a pointer list directly before the table (X870: "AMD CBS", "AMD PBS", "AMD Overclocking").
 
-*How known:* the code that walks the table was read, not run. No picture of a real screen has confirmed the result yet.
+*How known:* the code that walks the table was read, not run. The result was not compared with a real screen.
 
 **Run-time rows (X870 only).** For 24 rows a driver translates {form, prompt} for the installed processor: protocols `DF85B035-7A8B-4090-A9E7-C90649570462` (0xFFE0, AMD CBS), `C36F81B1-0DFE-4F33-AC9B-E2FBA791CBE7` (0xFFE1, AMD overclocking), `C36F81B1-0DFE-4F33-AC9B-2EFB7A91CBE7` (0xFFE2, AMD PBS), `8BC1A482-198A-4166-AB85-773413169309` (0xFFE3, PCI). AMITSE then sets the third field to 0, so the result means "every item with that prompt". There is one driver per topic and processor family (GbtCrbCbsRPL/PHX/KRK, GbtCrbAodRPL/PHX/KRK) and one each for PBS and PCI.
 
@@ -117,7 +117,7 @@ AMD boards carry one AMD CBS and one overclocking form set per processor family.
 
 *Proven:* on X870 Tachyon the names and the CPUIDs in the same modules agree (A60F and B40F, A70F, B20F and B60F). *Suspected:* which of two identical CBS copies (`CbsSetupDxe*`, `GbtCrbCbs*`) is the active one. AM4 group "RV" names no known CPUID, so it has no processor name.
 
-## 7. Forms of the EFI Framework (Aptio IV before UEFI 2.1 forms), 26 Dec 2026
+## 7. Forms of the EFI Framework (Aptio IV before UEFI 2.1 forms)
 Seen in: ASUS Sabertooth 990FX 1604, M5A97, M5A99X EVO, F1A75-V PRO. Reader: `firmware-core/src/forms/ifr-framework.ts`.
 
 ### Proven (every row compared with the setupdata of the same image)

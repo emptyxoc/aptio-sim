@@ -1,6 +1,6 @@
 # ECS
 
-Pack `ecs` in `packages/interface-packs/src/ecs`, 1024x768. Board opened: Z77H2-A2X, BIOS 1.1.01 (`user-1301101`).
+Pack `ecs` in `packages/interface-packs/src/ecs`, 1024x768. Board opened: Z77H2-A2X, BIOS 1.1.01.
 
 - Family: a single background picture `EFCB2FDB` plus tab picture `1EC5681C`. Every picture is a file with its own GUID. AMITSE lists them in
   order: general parts at 5D470h, then a second set for the simple screen at 5E258h.

@@ -12,7 +12,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "dev": "vite --config packages/app/vite.config.ts packages/app",
-    "build": "vite build --config packages/app/vite.config.ts packages/app"
+    "build": "vite build --config packages/app/vite.config.ts packages/app",
+    "preview": "vite preview --config packages/app/vite.config.ts packages/app"
   },
   "dependencies": {
     "canvaskit-wasm": "^0.42.0",

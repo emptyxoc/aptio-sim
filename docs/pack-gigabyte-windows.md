@@ -1,6 +1,6 @@
 # Gigabyte: Smart Fan, SPD Info, Q-Flash
 
-Drawn since 25 Dec 2026 by `packages/interface-packs/src/gigabyte-windows`. Keys: F6, Ctrl+S, F8. None of these windows was compared pixel by pixel with a real screen.
+Drawn by `packages/interface-packs/src/gigabyte-windows`. Keys: F6, Ctrl+S, F8. None of these windows was compared pixel by pixel with a real screen.
 
 | Boards | Smart Fan | SPD Info | Q-Flash | Code |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Drawn since 25 Dec 2026 by `packages/interface-packs/src/gigabyte-windows`. Keys
 | Z170X-SOC Force | Smart Fan 5 | not in the setup | the same, own picture sheet 5F9BEDF1 | `classic.ts`, `edge.ts` |
 | Z790 | Smart Fan 6 | yes | the same | `modern.ts`, `uc-look.ts` |
 | X870 (2), Z890 (2) | Smart Fan 6 | yes | the same | `modern.ts`, `gigabyte/look.ts` |
-| Z77X-UP7, Z97X-SOC Force | only in the 3D BIOS | not in the setup | menu "Q-Flash Utility v1.05" | `gigabyte-skin/flash.ts` |
+| Z77X-UP7, Z97X-SOC Force | only in the board's 3D BIOS | not in the setup | menu "Q-Flash Utility v1.05" | `gigabyte-skin/flash.ts` |
 
 ## Where things come from
 
@@ -27,7 +27,7 @@ Drawn since 25 Dec 2026 by `packages/interface-packs/src/gigabyte-windows`. Keys
 
 "TUNE ALL", "EZ Tuning", loading and saving fan profiles: the app says that it cannot draw them.
 
-## Pictures looked at, not stored in `packages/`
+## Pictures looked at
 
 - https://3dnews.ru/982213/ (Z390)
 - https://www.techpowerup.com/review/gigabyte-z490-aorus-master/5.html

@@ -29,38 +29,36 @@ Run-time rows on all pages that visible links reach, as shipped, with the preset
 
 | Image | Pages | Run-time rows | Filled | Kept | Unbound | Bound | Generated |
 |---|---|---|---|---|---|---|---|
-| gb-mb10-ds1-f11 | 61 | 53 | 44 | 0 | 9 | 83 % | 4 |
-| the same, preset `mb10-ds1-manual` | 61 | 53 | 53 | 0 | 0 | 100 % | 4 |
-| asus-m11-gene-1602 | 59 | 76 | 45 | 13 | 18 | 76 % | 2 |
-| asus-m7-impact-3503 | 49 | 52 | 24 | 13 | 15 | 71 % | 1 |
-| gb-x870-tachyon-f10 | 89 | 54 | 21 | 0 | 33 | 39 % | 3 |
-| all 36 images | | 2272 | 882 | 297 | 1093 | 52 % | |
+| gb-mb10-ds1-f11 | 60 | 53 | 44 | 0 | 9 | 83 % | 4 |
+| the same, preset `mb10-ds1-manual` | 60 | 53 | 53 | 0 | 0 | 100 % | 4 |
+| asus-m11-gene-1602 | 58 | 85 | 47 | 13 | 25 | 71 % | 2 |
+| asus-m7-impact-3503 | 48 | 60 | 27 | 13 | 20 | 67 % | 1 |
+| gb-x870-tachyon-f10 | 72 | 22 | 20 | 0 | 2 | 91 % | 3 |
+| 44 Aptio files together | | 2550 | 1109 | 329 | 1112 | 56 % | |
 
-"Filled" says that a value is shown, not that its format is proven. Only the MB10-DS1 was compared with pictures: 412 of 422 rows of its manual now align (400 before the bindings). Missing: iSCSI, 4 PXE rows that need Network Stack on, 5 Secure Boot key counts.
+"Filled" says that a value is shown, not that its format is proven. Only the MB10-DS1 was compared with pictures: 412 of 422 rows of its manual align. Missing: iSCSI, 4 PXE rows that need Network Stack on, 5 Secure Boot key counts.
 
-Most frequent unbound prompts (images): The last loaded profile (15), CPU C3/C6/C7 state (12), ME Version (11), Intel SMX Technology, Target Cache Speed, C8 state, SA PCIe Code Version (10), EC Version (9), PCH Stepping (8), USB Module Version, Load-line status, BIOS ID, Case Open, DMI Version, MSI's MMX/SSE list (7), AGESA Version (6). X870 Tachyon: 27 of its 33 are component versions on "AMD Firmware Version" and "Platform Firmware Update". They are versions of real firmware parts, so a guess would be wrong.
+Among the unbound rows are versions of real firmware parts (ME, EC, AGESA, USB module). A guess for them would be wrong.
 
 ## Texts that must not be printed
 
 - Boot templates ("Boot Option #%d", "Driver Option #%d", links without a name) are replaced by the boot list or removed.
-- printf templates inside prompts (all five ASRock images, password text on four ASUS images) get the value, or "-" with origin `inferred: printf-template-without-value`.
+- printf templates inside prompts (ASRock, password text on some ASUS boards) get the value, or "-" with origin `inferred: printf-template-without-value`.
 - 65535 in a 2-byte number with default and maximum 65535 on Gigabyte's own pages is shown as "Auto", origin `inferred: all-bits-set-is-auto`. Three sources in the image agree on the number; the word "Auto" is not proven.
-- Checked on the visible pages of all 36 images: no template and no 65535 is left.
 
 ## ASRock profile rows
 `profileRows` in `src/machine.ts` sets the bytes that show "Load XMP Setting" or "Load EXPO Setting" when the simulated modules hold a profile. Tested on Z790 PRO RS.
 
-## XMP/EXPO Profile twice on the X870 Tachyon
+## Switches of the XMP and EXPO rows
 
-Not a duplicate in the firmware and not a parser fault. The firmware holds three questions for the same byte (Setup+136): XMP and EXPO, only XMP, only EXPO. Their conditions read variable `MemMitAttrib`, bytes 8, 9 and 10, which a driver sets from the modules. The image has no value for them, so two of the three showed. `src/machine.ts` finds these bytes from the conditions themselves and sets them from the memory kit. Now one row shows.
+The X870 Tachyon holds three questions for the same byte (Setup+136): XMP and EXPO, only XMP, only EXPO. Their conditions read variable `MemMitAttrib`, bytes 8, 9 and 10, which a driver sets from the modules. The image has no value for them. `src/machine.ts` finds these bytes from the conditions themselves and sets them from the memory kit, so that one row shows.
 
-The same search finds switches on 18 of the 36 images, at a different offset on almost every board:
+The same search works on other boards, at a different offset on almost every one:
 
-- Row checked and shown: X870 Tachyon, Z890 Tachyon, Z790 Elite, Maximus XI Gene, and the three Intel boards of MSI.
-- Switch set, page not looked at: X870 Elite and the other six ASUS (Maximus VII to XI).
-- **Still hidden: the four AMD boards of MSI.** A second byte, `MsiOcInfoFlag`+1 with values 1 to 7, chooses between several A-XMP and EXPO rows. Its meaning is not proven, so it is not set.
-- **Still hidden: Z490 Elite.** It compares `MemMitAttrib`+0 with 2 and 3, also not proven.
-- Maximus XII Apex and Z890 Apex need no switch, their row is never hidden. The other images were not checked one by one.
+- Row checked and shown, among others: X870 Tachyon and Elite, Z890 Tachyon, Z790 and Z490 Elite, Maximus XI Gene, and Intel boards of MSI.
+- **Hidden: AMD boards of MSI (X870 and B650 Tomahawk, both B450 Tomahawk).** A second byte, `MsiOcInfoFlag`+1 with values 1 to 7, chooses between several A-XMP and EXPO rows. Its meaning is not proven, so it is not set.
+- Maximus XII Apex and Z890 Apex need no switch, their row is never hidden.
+
 ## Bytes that drivers set
 
 | Variable | Value |
@@ -74,9 +72,9 @@ The same search finds switches on 18 of the 36 images, at a different offset on 
 
 After saving (or at once with `when: 'change'`): CPU ratio, BCLK, memory profile, DRAM frequency (ASUS), tCL/tRCD/tRP/tRAS, fan "Full Speed". Auto gives the normal value back. Impossible choices change nothing. Not bound because the unit of the stored number is not proven: Gigabyte's System Memory Multiplier and all voltages. Other fan modes have no known curve.
 
-## Virtual hardware, 26 Dec 2026
-178 processors, 35 memory kits, 28 drives, 6 coolers, 162 ready-made systems (`hardware-sim/src/more-cpus.ts`, `more-presets.ts`, `parts.ts`). A board
-starts with the first system of its platform; the others follow in the list. New platforms: Braswell, Gemini Lake, Jasper Lake, Alder Lake-N,
+## Virtual hardware
+195 processors and 179 ready-made systems, with memory kits, drives and coolers (`hardware-sim/src`: `cpus.ts`, `more-cpus.ts`, `presets.ts`,
+`more-presets.ts`, `parts.ts`). A board starts with the first system of its platform; the others follow in the list. Besides the desktop platforms: Braswell, Gemini Lake, Jasper Lake, Alder Lake-N,
 Denverton, C621 (LGA3647, LGA4189), WRX80, SP5. The figures were written from general knowledge of the published specifications and not looked up one by one;
 microcode revisions, steppings and drive names are plausible, not checked.
 
@@ -98,7 +96,7 @@ Drivers fill `ProcMitAttrib` or `HswMitAttrib` and `MemMitAttrib` before setup o
 - Bytes with other comparisons stay 0, for example those of CPU generations.
 Checked: frequency page of the SOC Force against a review picture of a Z97X-SOC, row by row (test in `old-boards.test.ts`).
 
-## One setting several times: alternatives for other processors (26 Dec 2026)
+## One setting several times: alternatives for other processors
 
 `src/alternatives.ts` looks for settings with the same name and the same place in the variable on one page, and for a nameless byte that leaves exactly
 one of them. All inferred.

@@ -1,6 +1,10 @@
 # Gigabyte interface pack (UC BIOS 2.0, 800 series)
 
-Advanced Mode at 1920 x 1080, drawn from the records of `extractGigabyte()` ([assets-gigabyte.md](assets-gigabyte.md)) in the theme the board starts with. **No picture of a real screen was available**: positions and colours come from the code and data of the image, nothing has been compared. `finished` is false, `verifiedBoards` is empty.
+Advanced Mode at 1920 x 1080, drawn from the records of `extractGigabyte()` ([assets-gigabyte.md](assets-gigabyte.md)) in the theme the board starts with. Positions and colours come from the code and data of the image. **Nothing was compared pixel by pixel with a real screen.** `finished` is false, `verifiedBoards` is empty.
+
+Boards: X870 AORUS TACHYON ICE, X870 AORUS ELITE WIFI7, Z890 AORUS TACHYON DUO X ICE, Z890 AORUS MASTER AI TOP. Smart Fan 6, SPD Info and Q-Flash:
+[pack-gigabyte-windows.md](pack-gigabyte-windows.md). Easy Mode, favourites, profiles and the language list: `gigabyte-windows/easy.ts`,
+`shared/extras.ts`.
 
 Addresses are RVAs in `CoolGUIDxe` of the X870 AORUS TACHYON ICE F10.
 
@@ -33,11 +37,9 @@ Addresses are RVAs in `CoolGUIDxe` of the X870 AORUS TACHYON ICE F10.
 - The list scrolls by whole rows.
 - Windows (option list, questions, help, search) and the scroll bar's thumb: the frame is the theme's own picture (0x532), the thumb is a plain shape.
 
-Boards: X870 AORUS TACHYON ICE, X870 AORUS ELITE WIFI7, Z890 AORUS TACHYON ICE, Z890 AORUS MASTER AI TOP. Smart Fan 6, SPD Info and Q-Flash: [pack-gigabyte-windows.md](pack-gigabyte-windows.md).
-
 ## Not drawn
 
-- Easy Mode, favourites, profiles and the language list are drawn (`gigabyte-windows/easy.ts`, `shared/extras.ts`). F9 opens the file's own "System Info" page where there is one, else the app says that it cannot draw it.
+- System Information (F9) on boards whose file has no "System Info" page to open.
 - Icons of the two bottom buttons: not found in any theme.
 
 ## Information panel
@@ -58,4 +60,4 @@ AMITSE (67f34) asks the overclocking service in `GenericComponentDxeEntry` (F2BB
 | Ratios, memory multiplier, timings (list) | 0 = "Auto" | inferred: the "Auto" flag of these items is set at run time; some may say "Disabled" |
 | 16-bit numbers with default 65535 | "Auto" | a position that does not exist is "Auto" (72c4) |
 | Voltage typed in | the next step that is not smaller; past the last one "Auto" | steps from the item's first driver; which chip is fitted is probed at run time |
-| Ratio, clock or timing typed in | "Auto" outside the limits | limits from the chip maker's page, else plausible ones (`bindings/src/numbers.ts`), inferred |
+| Ratio, clock or timing typed in | "Auto" outside the limits | limits from the chip manufacturer's page, else plausible ones (`bindings/src/numbers.ts`), inferred |

@@ -1,13 +1,17 @@
 # MSI Click BIOS, Click BIOS 4 and 5
 
 Packs `msi-click5` and `msi-gse` in `packages/interface-packs/src/msi-click5`, readers `click5.ts` and `gse.ts` in
-`packages/interface-assets/src/msi`. 1024x768 only. Click BIOS X (X870, Z890) is another pack: `pack-msi.md`.
+`packages/interface-assets/src/msi`. 1024x768 only. Click BIOS X (X870, Z890) is another pack: [pack-msi.md](pack-msi.md).
 
-| Design | Boards checked | View |
+| Design | Boards | View |
 |---|---|---|
-| Click BIOS 5 | Z790-A, B650 Tomahawk, Z490 Edge, B450 Tomahawk Max | `view.ts`, generation 5 |
-| Click BIOS 4 | Z87-G45 Gaming 1.9 | `view.ts`, generation 4 |
-| Click BIOS with icon tabs | B450 Tomahawk 1.JB | `gse.ts` |
+| Click BIOS 5 | Z790-A, B650 Tomahawk, Z490 Edge, B450 Tomahawk MAX and others | `view.ts`, generation 5 |
+| Click BIOS 4 | Z87-G45 Gaming 1.9 and others | `view.ts`, generation 4 |
+| Click BIOS II | boards of the 70 series and AM3+ | reader `readClick2` |
+| Click BIOS with icon tabs | B450 Tomahawk 1.JB and others | `gse.ts` |
+
+Together with Click BIOS X these are all MSI generations from Z77 and AM3+ to X870. EZ Mode, Hardware Monitor and Board Explorer: `ez.ts`,
+`monitor.ts`, `fans.ts`.
 
 A board of these families without the known tables is shown as text.
 
@@ -31,9 +35,11 @@ A board of these families without the known tables is shown as text.
 
 ## Compared with real screens
 
-- Z87-G45 Gaming, against F12 screenshots of version 1.0 (TechPowerUp, in `captures-local`): title, name, tiles and help text
+- Z87-G45 Gaming, against screenshots of version 1.0 in a
+  [TechPowerUp review](https://www.techpowerup.com/review/msi-z87-g45-gaming/7.html): title, name, tiles and help text
   0.00 % clearly different pixels. What is left comes from other hardware data and other settings in 1.9.
-- Click BIOS 5: by eye and by measuring against pictures of a MAG Z790 Tomahawk WiFi DDR4.
+- Click BIOS 5: by eye and by measuring against pictures of a
+  [MAG Z790 Tomahawk WiFi DDR4](https://www.techpowerup.com/review/msi-mag-z790-tomahawk-wifi-ddr4/5.html).
 - **B450 Tomahawk 1.JB: never compared.** No picture of this design was found.
 
 ## Guesses
@@ -46,16 +52,11 @@ A board of these families without the known tables is shown as text.
 - `fixed-boot-order-from-hidden-rows` (bindings, `boot.ts`): the Z87 file hides "Boot Option #1" to "#13" for every boot mode,
   under a visible heading. Real screens show the rows, so they are shown with the names and order of the file. The rows for
   "UEFI" mode alone are not chosen when the mode changes.
+- Settings that stand on a page many times ("Adjust CPU Ratio" on the B75A-G43, "DRAM Frequency" on Z490) are alternatives for other
+  processors; one is shown, see [bindings.md](bindings.md).
 - The sign ℃ on the Z87 is drawn from the screenshot; the setup's fonts do not hold it.
 
 ## Not drawn
 
 The "Info" tab, and OC Genie, ECO and Standard on boards where no setting for them was found. They say "the app cannot draw it yet".
-EZ Mode, Hardware Monitor and Board Explorer are drawn since 26 Dec 2026 (`ez.ts`, `monitor.ts`, `fans.ts`).
-The build number in the version line of the icon tab design is unknown and left out.
-
-## More boards, 26 Dec 2026
-
-Click BIOS II (`readClick2`) and Click BIOS 4 without the program of its own are drawn too: every MSI generation from Z77 and AM3+ to X870.
-- "Adjust CPU Ratio" stood over twenty times on a B75A-G43 and "DRAM Frequency" twice on Z490 and others: alternatives for other
-  processors, see docs/bindings.md.
+The version line of the icon tab design gets its numbers from AMITSE's code, or else the core version of the image.

@@ -1,8 +1,8 @@
 # Gigabyte interface: Advanced Mode page
 
 Source: `CoolGUIDxe` (3B87CD35-0D65-415E-8B35-0DDADA13F30E) and the theme drivers of the X870 AORUS TACHYON ICE F10.
-Compared with X870 AORUS ELITE WIFI7 ICE F13g and Z890 AORUS TACHYON ICE F2. Static reading only. There are no
-captures, so nothing here has been checked against a real screen.
+Compared with X870 AORUS ELITE WIFI7 ICE F13g and Z890 AORUS TACHYON ICE F2. Static reading only; nothing here was
+checked pixel by pixel against a real screen.
 
 Evidence: addresses are RVAs in the Tachyon's `CoolGUIDxe`, unless a theme is named (file offset = RVA - 0xC00).
 Status: **proven** = read from the code path that draws or creates it. **inferred** = a step is missing, named in the text.
@@ -20,8 +20,7 @@ A theme gets the full set or none; then there is a `gigabyte-layout` warning tha
 - `row.text` and so on come from the library. Theme styles are applied after them (queued message 0x27A), so they win.
 
 Theme looks (`state:N:part`) and the tab bar shift of 12 come from stepping through the theme's own small functions with
-given inputs. The owner approved that on 25 Dec 2026 for these functions only (no other firmware code is run). `interpretThemeCode: false`
-leaves them out.
+given inputs. This is done for these functions only; no other firmware code is run. `interpretThemeCode: false` leaves them out.
 
 ## Base
 
@@ -101,10 +100,9 @@ The text "ADVANCED MODE" is not drawn by the header with these themes (flag 7781
 - Look of the scroll bar track and thumb: pictures 0xE6E and 0xE6F are in no theme.
 - Icons of the two bottom buttons: 0x833 and 0x835 are in no theme. The fallback table is filled at run time (12429).
 - Purpose of window A100C101 (627, 25, width 666) and of theme rectangles 2, 3, 5, 7, 8 and 9.
-- Names of the window states 1 to 5; card fill (theme style class 36). The content of the information panel is described in pack-gigabyte.md.
+- Names of the window states 1 to 5; card fill (theme style class 36). The content of the information panel is described in [pack-gigabyte.md](pack-gigabyte.md).
 - A key legend other than the two bottom buttons was not found on this page.
-- Order in which the outline fonts are used, and their line metrics. Text positions depend on both.
 
 ## Number tables and older boards
 - Item, driver and step tables of the overclocking service: format in the comment of `readNumberTexts` (`setup-data.ts`). Pointers count from the PE image base. When a module has no data section (Z170X), `.text` is searched too.
-- Skin files of Z77 and Z97 and the older pictures: docs/pack-gigabyte-old.md.
+- Skin files of Z77 and Z97 and the older pictures: [pack-gigabyte-old.md](pack-gigabyte-old.md).

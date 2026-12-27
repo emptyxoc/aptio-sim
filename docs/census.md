@@ -1,44 +1,66 @@
-# Interface census
+# Interfaces: how boards are told apart
 
-26 Dec 2026, last: AMIBIOS 8 is read too (docs/amibios8.md). Rampage III Extreme 1502 and M5A78L-M LX3 1401 open; notes below that call them rejected are older.
+Every manufacturer replaces or repaints AMI's setup, and changes it every few years. The app recognises the interface of a file by the modules in it
+and picks the pack that draws it. All tested boards are in [tested-boards.md](tested-boards.md).
 
-26 Dec 2026: 224 files on this machine, 220 open and draw, the other 4 are not Aptio. EVGA and ECS have packs of their own since then.
+## Interfaces and their packs
 
-Status: 24 December 2026. Phase 0, step 5 of the plan. 36 images on this machine: 35 are AMI Aptio, 1 is AMIBIOS 8 (rejected correctly).
-Made with `packages/test-corpus/tools/scan-all.ts` and `census.ts` (real container detection and WebAssembly unpacker). Rerun both after adding an image.
-
-## Answer in short
-
-- **The corpus holds 9 different interfaces, not 5 or 20.** Gigabyte 3, MSI 3, ASUS 2, ASRock 1. A stock AMI text setup would be the 10th, but the corpus has none yet.
-- **The target board shares its interface modules with two other boards.** X870 AORUS ELITE WIFI7 has the same three theme modules, byte for byte. Z890 TACHYON ICE has the same set in other builds.
-- **No image contains `EsaFull`** (A2DF5376-...), neither as a module nor as a reference to its GUID. The idea in plan 4.3 that one ESA renderer serves several vendors has no support in this corpus.
-- **Skia exists only at MSI**, linked into `AMITSE` (8 MB instead of 0.6 to 3 MB). It is in 6 of the 7 MSI images.
-
-## Facts
-
-### Interfaces found
-
-"Needs" lists modules that no other vendor in the corpus has. The rules are in `census.ts` (`INTERFACE_SETS`).
-
-| Set | Recognised by | Images here | Pictures |
+| Pack | Boards | Tested files | Notes |
 |---|---|---|---|
-| GB-3 | `ThemeAorusBR2025` 7A2C9F5E, `ThemeGrayscale` 1F55948F, `CoolGUIDxe` 3B87CD35 | X870 Tachyon, X870 Elite, Z890 Tachyon | PNG inside theme drivers: 160 PNG and 7 JPEG in each theme |
-| GB-2 | 4B2E0988, `CoolGUIDxe` (less than half the size of GB-3) | Z790 Elite AX, Z490 Elite | one file with PNG and JPEG |
-| GB-1 | 6B389ACF | Z77X-UP7; SOC Force (modified) | one JPEG file, identical on both. SOC Force has several PNG packs more (`GB-1b`) |
-| MSI-3 | files `MAG_*.bin` (GUIDs 004D5349-...) | X870 Tomahawk, Z890 Tomahawk | PNG; each page has one file for 1024x768 and one for 1920x1080 |
-| MSI-2 | 374CC63D, FCE4728C, `ClickBiosUi` | Z790-A, B650 Tomahawk, Z490 Edge, B450 Tomahawk MAX | JPEG and BMP |
-| MSI-1 | `ClickBiosUiSimple` 70718A53, no Skia | B450 Tomahawk | no picture file found; 45 JPEG and 2 BMP signatures in the whole image |
-| ASUS-2 | CC5840D2, 5C617E2E, 10131007 | 14 images from Z97 to Z890, B550 and B850 | PNG packs |
-| ASUS-1 | 4B13CE01, 3D9D911C, `EzSetup` 210DCB72 | P8Z68-V, Rampage IV Extreme | mostly BMP |
-| ASR-1 | ACB93808 (starts with `_ATT`, holds two fonts), F7625B66, B4C9FA78 | Z97 OCF, Z790, Z890, X870E, B650M | plain JPEG and PNG, one per module |
+| `asus-ezsetup` | ASUS, 60 to 80 series, X79, AM1, AM3+, FM1, FM2 | 28 | [pack-asus-2011.md](pack-asus-2011.md) |
+| `asus-z97` | ASUS, 90 to 700 series, X99, X299, AM4, X399, WRX80 | 32 | [pack-asus.md](pack-asus.md) |
+| `asus-z890` | ASUS, Z890 and AM5 | 5 | [pack-asus.md](pack-asus.md) |
+| `gigabyte-z77`, `gigabyte-z97` | Gigabyte, 60 to 90 series, X79, AM3+, FM2 | 22 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-edge` | Gigabyte, 100 to 300 series, X99, X399, first AM4 boards | 14 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-classic`, `gigabyte-uc` | Gigabyte, Z390, 400 to 700 series, B550, some AM5 boards, TRX50 | 12 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-uc2` | Gigabyte X870, Z890 | 4 | [pack-gigabyte.md](pack-gigabyte.md) |
+| `msi-gse` | MSI, Click BIOS II and 4, Click BIOS with icon tabs | 24 | [pack-msi-click5.md](pack-msi-click5.md) |
+| `msi-click5` | MSI, Click BIOS 5 | 20 | [pack-msi-click5.md](pack-msi-click5.md) |
+| `msi-clickx` | MSI, Click BIOS X | 2 | [pack-msi.md](pack-msi.md) |
+| `asrock-old` | ASRock before the 90 series, AM3+, FM1, FM2 | 15 | [pack-asrock-old.md](pack-asrock-old.md) |
+| `asrock-advanced` | ASRock, 90 series on, X99, AM4, AM5 | 24 | [pack-asrock.md](pack-asrock.md) |
+| `evga` | EVGA X299, Z590 | 2 | [pack-evga.md](pack-evga.md) |
+| `ecs` | ECS Z77 | 1 | [pack-ecs.md](pack-ecs.md) |
+| `ami-text` | AMI's own text setup: servers, industrial and some office boards | 13 | [ami-data-format.md](ami-data-format.md) |
+| `amibios8` | AMIBIOS 8, before Aptio | 3 | [amibios8.md](amibios8.md) |
 
-- ASUS-2 has a newer variant `ASUS-2b` on Z890 Apex and B850I: 531315CB replaces CA92EFA4, and there is an extra application 5803F220 with pictures.
-- Three images known only as older fixtures fit too: ASRock Z170 OCF is ASR-1, SOC Force X08 is GB-1b, ASUS Z170-P D3 is ASUS-2a.
-- All five ASRock boards, from 2014 to 2026, have 118 picture modules with the same GUIDs. 24 of those pictures are byte-identical on all five.
+The boards name typical generations; some boards of a generation use the look before or after it.
 
-### Per image
+- MSI's Windows flash tools (.exe) are opened when the plain BIOS file stands behind the program. The program itself is only read.
+- Files that hold no AMI setup are rejected, for example Award BIOS files (GA-990XA-UD3) and OVMF.
+- Biostar and Supermicro boards have not been tested.
 
-Tag, core and project version and build date come from AMI's `$FID` structure. "Setups" counts `Setup` modules. Form packages were counted by a simple search, not by the forms parser.
+## What the modules show
+
+Module counts and sizes below come from a sample of 35 files. The sets in the last column:
+
+| Set | Recognised by | Pictures |
+|---|---|---|
+| GB-3 | `ThemeAorusBR2025` 7A2C9F5E, `ThemeGrayscale` 1F55948F, `CoolGUIDxe` 3B87CD35 | PNG inside theme drivers: 160 PNG and 7 JPEG in each theme |
+| GB-2 | 4B2E0988, `CoolGUIDxe` (less than half the size of GB-3) | one file with PNG and JPEG |
+| GB-1 | 6B389ACF | one JPEG file; GB-1b has several PNG packs more |
+| MSI-3 | files `MAG_*.bin` (GUIDs 004D5349-...) | PNG; each page has one file for 1024x768 and one for 1920x1080 |
+| MSI-2 | 374CC63D, FCE4728C, `ClickBiosUi` | JPEG and BMP |
+| MSI-1 | `ClickBiosUiSimple` 70718A53, no Skia | no picture file of its own; 45 JPEG and 2 BMP in the whole image |
+| ASUS-2 | CC5840D2, 5C617E2E, 10131007 | PNG packs |
+| ASUS-1 | 4B13CE01, 3D9D911C, `EzSetup` 210DCB72 | mostly BMP |
+| ASR-1 | ACB93808 (starts with `_ATT`, holds two fonts), F7625B66, B4C9FA78 | plain JPEG and PNG, one per module |
+
+- ASUS-2b is the newer variant of ASUS-2 on Z890 Apex and B850I: 531315CB replaces CA92EFA4, and there is an extra application 5803F220 with pictures.
+- The five ASRock boards of the sample, from 2014 to 2026, have 118 picture modules with the same GUIDs. 24 of those pictures are byte-identical on all five.
+- **The interface does not follow the chipset.** The Z890 Tachyon shares 70 % of its Gigabyte-only modules with the Z790 Elite, which has
+  another interface, and only 36 % with the X870 Tachyon, which has the same. So only the interface modules count.
+- **The BIOS tag does not identify the board at MSI.** X870 Tomahawk and B650 Tomahawk both carry `1AYGF41`, although their interfaces differ.
+- **Two complete setups in one image:** ASUS B550-PLUS and MSI B450 Tomahawk MAX hold `Setup` and `AMITSE` twice, in different volumes.
+- `EsaFull` (A2DF5376-...) is in no image of the sample, neither as a module nor as a reference.
+- Skia is linked into `AMITSE` at MSI only (8 MB instead of 0.6 to 3 MB), in MSI-2 and MSI-3.
+- `AMITSE` has no version section. Its size, the core version and the numbers in its code are the usable marks.
+- `AEB1671D` is a general AMI slot for an embedded application (`UserApplicationBin` at ASRock, `nativeskel` at Gigabyte). It is no proof of an interface.
+
+## Sample of 35 files
+
+Tag, core and project version and build date come from AMI's `$FID` structure. "Setups" counts `Setup` modules. Form packages were counted
+by a simple search, not by the forms parser.
 
 | Image | Tag | Core | Project | Built | Volumes / modules | AMITSE KB | Setups | Form packages | PNG / JPEG / BMP | Fonts | Skia | EsaFull | Set |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -61,7 +83,6 @@ Tag, core and project version and build date come from AMI's `$FID` structure. "
 | asus-r6e-4401 | A4218 | 5.13 | 00.05 | 2026-05-26 | 9 / 748 | 2663 | 1 | 17 | 378 / 1 / 15 | 4 | - | - | ASUS-2a |
 | asus-r4e-4901 | A1933 | 4.06 | 00.16 | 2014-05-14 | 7 / 235 | 483 | 1 | 11 | 74 / 4 / 170 | 0 | - | - | ASUS-1 |
 | asus-p8z68v-3603 | A1889 | 4.06 | 00.15 | 2012-11-09 | 6 / 241 | 436 | 1 | 8 | 0 / 6 / 178 | 0 | - | - | ASUS-1 |
-| asus-r3e-1502-legacy | rejected: AMIBIOS 8.00 |||||||||||||
 | gb-x870-elite-f13g | 8ARPL303 | 5.41 | 13.07 | 2026-10-19 | 11 / 678 | 654 | 1 | 24 | 481 / 24 / 6 | 2 | - | - | GB-3 |
 | gb-z790-elite-fp | 8ARPT050 | 5.27 | 94.40 | 2026-09-29 | 13 / 529 | 588 | 1 | 11 | 212 / 51 / 5 | 0 | - | - | GB-2 |
 | gb-z490-elite-f25a | 8ACML007 | 5.17 | 25.01 | 2025-06-11 | 12 / 501 | 586 | 1 | 14 | 246 / 59 / 6 | 0 | - | - | GB-2 |
@@ -79,73 +100,4 @@ Tag, core and project version and build date come from AMI's `$FID` structure. "
 | asus-b850i-neo-1804 | A5766 | 5.26 | 18.04 | 2026-09-15 | 12 / 1038 | 3170 | 1 | 25 | 867 / 1 / 4 | 5 | - | - | ASUS-2b |
 | asus-b550-plus-3645 | A5082 | 5.17 | 36.45 | 2026-09-10 | 20 / 1410 | 2013 + 2017 | 2 | 25 | 714 / 0 / 6 | 8 | - | - | ASUS-2a |
 
-### Things that matter for other packages
-
-- **Whole-image similarity follows the chipset, not the interface.** The Z890 Tachyon shares 70 % of its Gigabyte-only modules with the Z790 Elite (another interface) and only 36 % with the target board (same interface). Families must be recognised by the interface modules.
-- **The BIOS tag does not identify the board at MSI.** X870 Tomahawk and B650 Tomahawk both carry `1AYGF41`, although their interfaces differ.
-- **Two complete setups in one image:** ASUS B550-PLUS and MSI B450 Tomahawk MAX hold `Setup` and `AMITSE` twice, in different volumes.
-- **AMITSE version: not found.** `AMITSE` has no version section and no version text in any image. Size and core version are the only usable marks.
-- `AEB1671D` is a general AMI slot for an embedded application (`UserApplicationBin` at ASRock, `nativeskel` at Gigabyte). It is not proof of an interface.
-- Resolutions written as text: 1024x768 and 1920x1080 in MSI-3 file names, 1024x720 on ASUS-2b. Nothing in the others.
-
-### Cross-check
-
-The owner's older Python unpacker works independently. For 32 images both lists of file GUIDs were compared:
-24 are identical. On the other 8, all AMD, the WebAssembly unpacker finds 153 to 179 GUIDs more and misses none.
-On the two of these that were checked, the extra files are one PEI volume in a zlib section that the Python tool cannot open.
-**`loadFixture()` therefore lacks these PEI modules on AM5 and B550 boards.** Forms and graphics are not affected.
-
-## Guesses
-
-- X870 and Z890 (GB-3) look the same apart from artwork and board-specific pages. Likely, because the modules match. Only captures can prove it.
-- MSI-2 and MSI-3 share a drawing engine (both have Skia inside a similar `AMITSE`) but not the layout or the picture format. One renderer core with two packs is plausible.
-- ASUS-2 may need only one renderer for boards from 2014 on. The agent `assets-asus` reports one data-driven layout scheme for all of them; the census only shows that the packs have the same GUIDs.
-- ASRock may have changed its layout between Z97 and Z790 while keeping the module GUIDs: `AMITSE` shrank from 1.7 MB to about 1 MB. So ASR-1 can turn out to be two interfaces.
-- GB-1 may be two interfaces, because the SOC Force has several extra picture packs. That image is modified, though.
-
-## What this means for the effort
-
-1. **Release 1 (GB-3)** covers three boards here at once. The X870 Elite is the cheapest second board to verify.
-2. **ASUS-2 gives the most coverage per interface:** 14 of 35 images. If its layout really is data, it is a better second family than MSI. The plan has MSI Click BIOS X second; I suggest changing that order.
-3. MSI needs two packs, MSI-3 first. How MSI-1 draws its screen is not known yet.
-4. ASRock is one or two packs with the easiest picture format.
-5. The number of interfaces outside this corpus is unknown. Missing here: Gigabyte 500/600 series, ASUS X99 and AM5 X670, ASRock 400/500 series, and all stock AMI boards.
-
-## Open
-
-- Stock AMI text setup, an Insyde image and a PFAT file are missing.
-- Same modules do not prove the same picture on screen. Nothing here was compared with a real screen.
-
-## Added on 25 December 2026
-
-Only the family was determined; `scan-all.ts` and `census.ts` were not rerun, so the counts above do not include these.
-
-| Image | Board | Family |
-|---|---|---|
-| asus-r4be-0801 | Rampage IV Black Edition | asus-ezsetup, own look (pack-asus-2011.md) |
-| asus-m12-apex-0088 (modified) | ROG Maximus XII Apex | asus-z97 |
-| gb-z170x-soc-force-f20k | Z170X-SOC Force | gigabyte-edge |
-| asrock-z270-extreme4-270 | Z270 Extreme4 | asrock-classic |
-| asrock-z68-pro-gen3-223a | Fatal1ty Z68 Professional Gen3 | asrock-classic, by maker only |
-| msi-z87-g45-gaming-19 | Z87-G45 Gaming | msi-gse |
-
-Added later on 25 December 2026, `gb-z390-xtreme-f10` (Z390 AORUS XTREME F10, gigabyte-classic) and `gb-z890-master-f21b` (Z890 AORUS MASTER AI TOP F21b, gigabyte-uc2).
-
-## Added on 26 December 2026: all makers, DDR3 to DDR5
-
-Goal of the owner: close to 100 % of the boards with AMI Aptio from the DDR3 era on. `packages/fidelity-lab/tools/health.ts` opens
-every image on this machine like the app does and draws the first tabs; `duplicates.ts` lists settings a page shows twice.
-
-- 194 images: 192 open and draw without a fault. Two are rejected, rightly:
-  Rampage III Extreme 1502 (AMIBIOS 8) and a Debian OVMF image (not AMI).
-- Makers' own look: ASUS, ASRock, Gigabyte and MSI from the first graphical Aptio setups to AM5 and LGA1851.
-- 12 boards show AMI's text setup because their file holds no other: servers, BRIX, industrial boards, two MSI office boards.
-- This says that a board opens and looks right by eye. It is no comparison with the real screen; those are named in the notes of each pack.
-- Not obtained: Biostar, EVGA and Supermicro (their sites refuse or do not answer), three MSI downloads that hold only a program.
-
-## AM3+, FM1, FM2, AM1: added on 26 December 2026
-24 more files, 216 checked in all: 212 open and draw, 4 are rejected rightly (Award: GA-990XA-UD3; AMIBIOS 8: M5A78L-M LX3 and Rampage III Extreme; one image without AMI's setup).
-- ASUS boards of 2011 and 2012 hold forms of the EFI Framework (docs/ami-data-format.md, 7).
-- MSI's Windows flash tools (.exe) are opened when the plain BIOS file stands behind the program (E7640VK5, E7793VI4, E7693V28). The program is only read.
-- ECS Z77H2-A2X has a graphical setup of its own, shown as text so far.
-- ASRock 970 Extreme3, 990FX Professional and A75 Pro4: the maker's server refused the download.
+"Opens and is drawn" says nothing about equality with the real screen. What was compared is named in the notes of each pack.
