@@ -53,7 +53,7 @@ export function StartPage({ dragging, onAbout }: { dragging: boolean; onAbout():
             </ul>
           )}
       </section>
-      <footer className="start-foot">Unofficial project. Not connected to AMI or any board vendor. Names belong to their owners. <button type="button" className="quiet" data-testid="about" onClick={onAbout}>About and licences</button></footer>
+      <footer className="start-foot">Unofficial project. Not connected to AMI or any board vendor. Names belong to their owners. <button type="button" className="quiet" data-testid="about" onClick={onAbout}>About and licences</button> <a href="https://github.com/emptyxoc/aptio-sim" target="_blank" rel="noreferrer" data-testid="github">Source code on GitHub</a></footer>
     </main>
   );
 }

@@ -28,6 +28,7 @@ describe('pages', () => {
     expect(html).not.toMatch(/<input[^>]*accept=/);
     expect(html).toContain('It is not uploaded');
     expect(html).toContain('About and licences');
+    expect(html).toContain('href="https://github.com/emptyxoc/aptio-sim"');
   });
 
   it('shows firmware text as text only', async () => {
@@ -87,7 +88,8 @@ it('source uses no raw HTML and no outside address', () => {
   const src = fileURLToPath(new URL('../src/', import.meta.url));
   for (const e of readdirSync(src, { recursive: true, withFileTypes: true })) {
     if (!e.isFile()) continue;
-    const text = readFileSync(`${e.parentPath}/${e.name}`, 'utf8');
+    // The one allowed address: a link the user clicks. The app itself never connects to it.
+    const text = readFileSync(`${e.parentPath}/${e.name}`, 'utf8').replace('<a href="https://github.com/emptyxoc/aptio-sim"', '<a');
     expect(text, e.name).not.toMatch(/dangerouslySetInnerHTML|innerHTML|https?:\/\//);
   }
 });

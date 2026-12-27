@@ -110,6 +110,8 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .start-recent h2 { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .start-recent > p { margin-top: 12px; max-width: 48ch; }
 .start-foot { grid-column: 1 / -1; padding-top: 40px; color: var(--muted); font-size: 13px; }
+.start-foot a { color: var(--accent); padding: 3px 8px; text-decoration: none; }
+.start-foot a:hover { text-decoration: underline; }
 .recent { list-style: none; }
 .recent li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 .recent-open { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; text-align: left; border: 0; background: none; border-radius: 0; padding: 9px 8px; }
