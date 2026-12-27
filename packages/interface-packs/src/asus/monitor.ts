@@ -11,18 +11,22 @@ const volts = (v: number | undefined): string | null => (v === undefined ? null 
  * Captions by their English text in the image, values from the virtual hardware. Two arrangements
  * exist: with "CPU/Memory" and "Prediction" when the image has these texts (hwj-16), else "CPU",
  * "Memory" and "Voltage" (kg-01). The order is code in the image and was read from the screenshots.
+ * Boards for AMD processors have both sets of texts, and without AI overclocking they show the second
+ * one, without a memory voltage (screen of a ROG STRIX B550-F GAMING, 1004).
  */
 function groups(hw: HardwareState, texts: ProgramTexts): [string, Cell[]][] {
   const { cpu, memory } = hw;
   const populated = memory.slots.filter((s) => s.populated);
   const capacity = `${populated.reduce((a, s) => a + s.capacityMB, 0)} MB`;
   const temperature = hw.temperatures['cpu'];
-  const ai = texts.idOf('CPU/Memory') !== null && texts.idOf('Prediction') !== null;
+  const both = texts.idOf('CPU/Memory') !== null && texts.idOf('Prediction') !== null;
+  const plainAmd = both && cpu.manufacturer === 'AMD' && !texts.hasAiOverclocking;
+  const ai = both && !plainAmd;
   const vcore = texts.idOf('Core Voltage') !== null ? 'Core Voltage' : 'Vcore';
   const main: Cell[] = [
     ['Frequency', `${Math.round(cpu.currentRatio * cpu.bclkMHz)} MHz`],
     ['Temperature', temperature === undefined ? null : `${Math.round(temperature)}°C`],
-    ['BCLK', `${cpu.bclkMHz.toFixed(ai ? 2 : 1)} MHz`],
+    [plainAmd && texts.idOf('BCLK Freq') !== null ? 'BCLK Freq' : 'BCLK', `${cpu.bclkMHz.toFixed(ai ? 2 : 1)} MHz`],
     [vcore, volts(hw.voltages['vcore'])],
     ['Ratio', `${cpu.currentRatio}x`],
   ];
@@ -38,7 +42,7 @@ function groups(hw: HardwareState, texts: ProgramTexts): [string, Cell[]][] {
   }
   return [
     ['CPU', main],
-    ['Memory', [['Frequency', `${memory.speedMTs} MHz`], ['Voltage', volts(hw.voltages['dram'])], ['Capacity', capacity]]],
+    ['Memory', [['Frequency', `${memory.speedMTs} MHz`], ...(plainAmd ? [] : [['Voltage', volts(hw.voltages['dram'])] as Cell]), ['Capacity', capacity]]],
     ['Voltage', [['+12V', volts(hw.voltages['12v'])], ['+5V', volts(hw.voltages['5v'])], ['+3.3V', volts(hw.voltages['3v3'])]]],
   ];
 }

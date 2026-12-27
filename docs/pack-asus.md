@@ -81,7 +81,7 @@ Other regions differ in content (values, time, version). A search over shifts of
 ## Known differences
 
 1. **EZ Tuning Wizard bulb** is larger on the screenshots of 1005; ours is the picture in 1602. Probably another BIOS version. Not proven.
-2. **"Prediction"** in the hardware monitor shows `-`, as stored in the image. The board computes these numbers.
+2. **"Prediction"** in the hardware monitor shows `-`, as stored in the image. The board computes these numbers. Boards for AMD processors show it only when the setup offers "AI Optimized"; the others show processor, memory and voltages. That is seen on a ROG STRIX B550-F GAMING and assumed for the rest.
 3. **Yellow target lines** and the **order of monitor values** are rules from the pictures (`inferred`). The yellow rule looks at the English text, so it does not work in other languages.
 4. **Save window**: the window is the image's own; how a change is written in its list is a guess (`inferred`, `change-line-format`).
 5. **Password** uses the plain message window, not the image's password window.

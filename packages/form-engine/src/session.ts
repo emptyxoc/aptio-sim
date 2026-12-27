@@ -55,7 +55,8 @@ export class SetContext implements ExprContext {
   readonly formSet: FormSet;
   readonly forms = new Map<number, Form>();
   readonly questions = new Map<number, Question>();
-  variantId: string | null = null;
+  /** The variants this form set belongs to. Empty: all of them. */
+  variantIds: readonly string[] = [];
   current: Question | null = null;
   private readonly session: Session;
   private readonly table: StringTable | null;
@@ -188,7 +189,7 @@ export class Session implements SetupSession, ProfileHost {
     for (const formSet of model.formSets) {
       if (this.byId.has(formSet.id)) continue;
       const set = new SetContext(this, formSet, formSet.stringTableId === null ? null : tables.get(formSet.stringTableId) ?? null);
-      set.variantId = formSet.variantId ?? model.variants.find((v) => v.formSetIds.includes(formSet.id))?.id ?? null;
+      set.variantIds = formSet.variantId ? [formSet.variantId] : model.variants.filter((v) => v.formSetIds.includes(formSet.id)).map((v) => v.id);
       this.sets.push(set);
       this.byId.set(formSet.id, set);
       const guid = formSet.guid.toUpperCase();
@@ -427,14 +428,21 @@ export class Session implements SetupSession, ProfileHost {
   // ---- lookup -------------------------------------------------------------------------------
 
   private inactive(set: SetContext): boolean {
-    return this.variant !== null && set.variantId !== null && set.variantId !== this.variant;
+    return this.variant !== null && set.variantIds.length > 0 && !set.variantIds.includes(this.variant);
+  }
+
+  /** The list of tabs names one copy of the setup; an image with two shows the one of its processor. */
+  private activeTwin(set: SetContext | undefined): SetContext | undefined {
+    if (!set || !this.inactive(set)) return set;
+    const moduleGuid = set.formSet.moduleId.split('#')[0];
+    return this.byGuid.get(set.formSet.guid.toUpperCase())?.find((s) => !this.inactive(s) && s.formSet.moduleId.split('#')[0] === moduleGuid) ?? set;
   }
 
   /** Setup modules for several CPUs share a GUID: the active one comes first, then the caller's own module. */
   setByGuid(guid: string, from?: SetContext): SetContext | null {
     const all = this.byGuid.get(guid.toUpperCase());
     if (!all) return null;
-    return all.find((s) => s.variantId !== null && s.variantId === this.variant)
+    return all.find((s) => this.variant !== null && s.variantIds.includes(this.variant))
       ?? all.find((s) => !this.inactive(s) && s.formSet.moduleId === from?.formSet.moduleId)
       ?? all.find((s) => !this.inactive(s)) ?? all[0]!;
   }
@@ -952,7 +960,7 @@ export class Session implements SetupSession, ProfileHost {
       seen.add(key);
       tabs.push({ formSetId: set.formSet.id, formId: form.formId, title: this.titleOf(set, form), origin });
     };
-    for (const entry of this.model.rootMenu) add(this.byId.get(entry.formSetId), entry.formId, entry.origin);
+    for (const entry of this.model.rootMenu) add(this.activeTwin(this.byId.get(entry.formSetId)), entry.formId, entry.origin);
     if (this.model.rootMenu.length === 0) this.inferTabs(add);
     this.tabCache = { revision: this.revision, tabs };
     return tabs;

@@ -25,7 +25,7 @@ export function valueText(row: PageRow): string {
  */
 const isSensor = (row: PageRow): boolean => row.kind === 'text' ? row.selectable && row.valueText !== ''
   : row.kind === 'oneOf' && row.options !== undefined && (['Monitor', 'Ignore'].every((t) => row.options!.some((o) => o.text === t))
-    || (row.valueOrigin.tag === 'simulated' && !row.options.some((o) => o.text === row.valueText)));
+    || (row.valueOrigin.tag === 'simulated' && row.valueOrigin.rule !== 'asus-docp-profile' && !row.options.some((o) => o.text === row.valueText)));
 
 /** Submenus that are filled in at start-up and have no name yet do not appear (hwj-63). */
 export const isBlank = (row: PageRow): boolean => row.kind === 'ref' && row.prompt.trim() === '';

@@ -99,7 +99,7 @@ Gigabyte does not show AMI's tabs. A table of 8-byte records {u16 code, a, b, c}
 | 0xFFFC | theme chooser |
 | 0xFFFF | end |
 
-Prompt numbers from 0xFE00 up are matched by text through a pointer list directly before the table (X870: "AMD CBS", "AMD PBS", "AMD Overclocking").
+Prompt numbers from 0xFE00 up are matched by text through a pointer list before the table, sometimes with 8 bytes of padding between them (X870 and B550: "AMD CBS", "AMD PBS", "AMD Overclocking"). Pages of other drivers on the named form are found by their title. An image with two setups has one table in each volume.
 
 *How known:* the code that walks the table was read, not run. The result was not compared with a real screen.
 
@@ -116,6 +116,24 @@ Open: page 0x261A is titled "CPU Core Voltage Control" in the table, while the l
 AMD boards carry one AMD CBS and one overclocking form set per processor family. The family comes from the variable name (`AmdSetupRPL`, `PHX`, `STXKRK`; `AodSetupRpl` and so on), else from the module name (ZP, RN, RV, SSP on AM4), else from CPUID constants in compare and move instructions of the module.
 
 *Proven:* on X870 Tachyon the names and the CPUIDs in the same modules agree (A60F and B40F, A70F, B20F and B60F). *Suspected:* which of two identical CBS copies (`CbsSetupDxe*`, `GbtCrbCbs*`) is the active one. AM4 group "RV" names no known CPUID, so it has no processor name.
+
+AM4 images of 2020 can name every family in every module, through a common library. Then the module GUID decides, the same on all AM4 images: A5E369C8 Zen and Zen+, 3E7788CA Raven Ridge, Picasso and Dali, F27F4D0C Renoir and Cezanne, 8E38A88A Matisse and Vermeer.
+
+AM4 images of 32 MB hold two complete setups, one volume for the first two groups and one for the last two. A processor uses the setup in the volume of its own CBS module (*suspected*).
+The variable "Setup" of the two can differ in size, and each volume has its own `StdDefaults`: the one of the same volume and size counts.
+
+The AM4 pages "AMD Overclocking" belong to the processors whose driver protocol their module waits for: 07D279A1 Raven Ridge, Picasso and Dali, A2702A3C Matisse and Vermeer, 55538D1E Renoir and Cezanne. The first Zen processors have none.
+
+### Pages of other drivers
+
+*Proven (code of eight images of all manufacturers):* the Setup form set holds a nameless link that is hidden while the variable `DynamicPageCount` is FFFFh. There AMITSE lists the form sets with class GUID `93039971-8545-4B04-B45E-32EB8326040E` that no page links to, under their own titles. It leaves out form sets that it names itself.
+
+*Inferred:* `driver-pages.ts` does the same for AMD CBS, AMD PBS and AMD Overclocking only (rule `driver-page-at-the-place-for-driver-pages`). Pages of network, RAID and card drivers depend on devices and are not listed.
+
+### Table of the AM4 overclocking driver
+
+Records of 0x58 bytes: name "PcdVfr..." (64 bytes), +0x40 used, +0x48 offset in `AOD_SETUP` (8 bytes), +0x50 processor mask (4 bytes). The driver writes 1 at the offset when the record is used and the bit of the processor is set, else 0.
+Bits: 2 Summit Ridge, 40h Pinnacle Ridge, 400h Raven Ridge, 4000h Picasso, 80000h Matisse, 100000h Renoir, 200000h Cezanne, 400000h Vermeer.
 
 ## 7. Forms of the EFI Framework (Aptio IV before UEFI 2.1 forms)
 Seen in: ASUS Sabertooth 990FX 1604, M5A97, M5A99X EVO, F1A75-V PRO. Reader: `firmware-core/src/forms/ifr-framework.ts`.

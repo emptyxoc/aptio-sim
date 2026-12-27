@@ -147,6 +147,25 @@ describe('navigation', () => {
     expect(rowsOf(s, 1, 2)).toEqual([]);
   });
 
+  it('variants: the tabs come from the setup copy of the processor, also when several share it', () => {
+    const m = new SyntheticModel('Two setups');
+    const sets = ['first', 'second'].map((name, i) => {
+      const set = m.formSet(GUID_A, name, { moduleId: `S#${i}` });
+      const form = set.form(1, 'Main');
+      form.checkbox(`Row of the ${name}`);
+      if (i === 0) m.tab(form);
+      return set.formSet.id;
+    });
+    for (const [id, set] of [['x', 0], ['y', 1], ['z', 1]] as const) m.model.variants.push({ id, label: id, formSetIds: [sets[set]!] });
+    const s = createSession(m.build(), { variantId: 'x' });
+    const prompts = () => s.page(s.tabs()[0]!).rows.map((r) => r.prompt);
+    expect(prompts()).toEqual(['Row of the first']);
+    s.variantId = 'z';
+    expect([s.tabs().length, ...prompts()]).toEqual([1, 'Row of the second']);
+    s.variantId = 'y';
+    expect(prompts()).toEqual(['Row of the second']);
+  });
+
   it('infers tabs when the menu list is missing, and says so', () => {
     const m = new SyntheticModel('Level 2');
     const set = m.formSet(GUID_A, 'Setup');

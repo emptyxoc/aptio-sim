@@ -106,7 +106,10 @@ export class Stores {
   constructor(model: FirmwareModel) {
     const setOfStore = new Map<string, string | undefined>();
     const inVariant = new Map<string, string>();
-    for (const v of model.variants) for (const id of v.formSetIds) inVariant.set(id, v.id);
+    // A form set of several variants is common to them, so its variables are too.
+    const listed = new Map<string, number>();
+    for (const v of model.variants) for (const id of v.formSetIds) listed.set(id, (listed.get(id) ?? 0) + 1);
+    for (const v of model.variants) for (const id of v.formSetIds) if (listed.get(id) === 1) inVariant.set(id, v.id);
     for (const fs of model.formSets) if (fs.variantId) inVariant.set(fs.id, fs.variantId);
     for (const vs of model.varStores) setOfStore.set(vs.id, inVariant.get(vs.id.slice(0, vs.id.lastIndexOf('/'))));
 

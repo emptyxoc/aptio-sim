@@ -304,6 +304,25 @@ describe('variants', () => {
     expect(r.variantOf.get(sets[1]!.id)).toBe('volume-4');
   });
 
+  it('gives each processor the setup in the volume of its reference setup', () => {
+    const zen = cbs(1, undefined, 1, [0x800f00]);
+    const zen3 = cbs(2, undefined, 2, [0xa20f00]);
+    zen3.module.volumeIndex = 4;
+    const mods = [zen.module, zen3.module, module(SETUP_MODULE, [0]), module(SETUP_MODULE, [0], 'pe32', { n: 1, volumeIndex: 4, id: `${SETUP_MODULE}#1` })];
+    const sets = [zen.formSet, zen3.formSet, formSet(SETUP_FS, [{ formId: 1 }]), formSet(SETUP_FS, [{ formId: 1 }, { formId: 2 }], { moduleId: `${SETUP_MODULE}#1` })];
+    const r = findVariants(mods, sets, [varStore(sets[0]!.id, 1, 'AmdSetup', 4), varStore(sets[1]!.id, 1, 'AmdSetup', 4)]);
+    expect(r.variants.map((v) => v.formSetIds)).toEqual([[sets[0]!.id, sets[2]!.id], [sets[1]!.id, sets[3]!.id]]);
+  });
+
+  it('knows the AM4 reference setups when each names every processor', () => {
+    const every = [0x800f00, 0x810f00, 0x820f00, 0x860f00, 0x870f00, 0xa20f00, 0xa50f00];
+    const list = ['A5E369C8-ABF9-4B43-B212-FF1BFD35666D', '8E38A88A-C267-4131-A8CD-C0BC80A24CB5'].map((g, i) => ({
+      module: module(g, [...cpu(...every), 0x90]),
+      formSet: formSet(OTHER_FS, [{ formId: 1, items: Array.from({ length: i + 1 }, (_, n) => question(`${g}#0/${OTHER_FS}`, n, { questionId: n + 1, kind: 'numeric' })) }], { moduleId: `${g}#0` }),
+    }));
+    expect(run(list, ['AmdSetup', 'AmdSetup']).variants.map((v) => v.cpuFamilies)).toEqual([['Summit Ridge / Pinnacle Ridge (Zen)'], ['Matisse (Zen 2)', 'Vermeer (Zen 3)']]);
+  });
+
   it('only counts CPUIDs in compare and move instructions', () => {
     expect(cpuIdsIn(module(OTHER_FS, [0, 0, ...dw(0xa60f00), 0x3d, ...dw(0xb40f00), ...guid(SETUP_FS)]))).toEqual([0xb40f]);
   });

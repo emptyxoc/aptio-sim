@@ -1,5 +1,8 @@
 import type { Expr, FirmwareModel, HardwareState, Question, SetupSession, Variant } from '@aptio/contracts';
 import type { SimulatedBoard } from '@aptio/hardware-sim';
+import { findAodBytes } from './aod-amd.ts';
+import { findDetectedBytes, findPermissionBytes } from './asus-amd.ts';
+import { findMsiBytes } from './msi-amd.ts';
 import { asusLines } from './asus-lines.ts';
 import { alternativeValue, amdFamily, findAlternatives, findFamilyBytes } from './alternatives.ts';
 import { englishTable } from './rows.ts';
@@ -123,7 +126,7 @@ interface Ability { place: Place; prompts: string[]; count: 'cores' | 'efficienc
  * compared with the number in the row's name: "Turbo Ratio (4-Core Active)" is hidden while the count is below 4.
  * On a Z97X-SOC (pictures of a review) every such row of the frequency page is there with a 4790K.
  */
-function abilities(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores'>): Ability[] {
+function abilities(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores' | 'driverFlags'>): Ability[] {
   const stores = new Set(model.varStores.filter((v) => ABILITIES.test(v.name ?? '')).map((v) => v.id));
   if (stores.size === 0) return [];
   const found = new Map<string, Ability & { other: boolean }>();
@@ -164,6 +167,8 @@ function abilityValue(a: Ability, { cpu }: HardwareState): number | null {
   if (a.count === 'c-state') return 10;
   if (a.prompts.some((p) => /^hyper-threading technology$/i.test(p))) return cpu.threads > cpu.cores ? 1 : 0;
   if (a.prompts.some((p) => /^efficiency cpu/i.test(p))) return efficient > 0 ? 1 : 0;
+  // AM4 processors without graphics; all later desktop ones have some.
+  if (a.prompts.every((p) => /^GFX /i.test(p)) && /^(?:800F|870F|A20F)/i.test(cpu.cpuid)) return 0;
   // Ratios, base clock and voltages are locked on the other Intel processors.
   return cpu.manufacturer === 'AMD' || /\d(?:K[FS]?|XE?)\b/.test(cpu.model) ? 1 : null;
 }
@@ -213,7 +218,7 @@ function profileCounts(model: Pick<FirmwareModel, 'formSets' | 'stringTables'>):
 }
 
 /** All bytes for this firmware and hardware. */
-export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores'>): (state: HardwareState, variantId?: string | null) => MachineByte[] {
+export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores' | 'driverFlags'>): (state: HardwareState, variantId?: string | null) => MachineByte[] {
   const named = NAMED.flatMap((n) => model.varStores.filter((v) => v.name === n.store).map((v) => ({ varStoreId: v.id, offset: n.offset, value: n.value })));
   const profile = profileBytes(model);
   const able = abilities(model);
@@ -222,12 +227,14 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
   const alternatives = findAlternatives(model);
   const module = asusLines(model).module;
   const families = findFamilyBytes(model);
+  const detected = [...findDetectedBytes(model), ...findPermissionBytes(model), ...findMsiBytes(model), ...findAodBytes(model)];
   return (state, variantId = null) => {
     const out: MachineByte[] = [];
     // First, so that the bytes below, which are better known, win.
     for (const a of alternatives) out.push({ varStoreId: a.varStoreId, offset: a.offset, value: alternativeValue(a, state) });
     const family = amdFamily(state);
     if (family !== null) for (const p of families) out.push({ ...p, value: family });
+    if (state.cpu.manufacturer === 'AMD') for (const d of detected) { const value = d.value(state); if (value !== null) out.push({ varStoreId: d.varStoreId, offset: d.offset, value }); }
     for (const n of named) { const value = n.value(state, variantId); if (value !== null) out.push({ varStoreId: n.varStoreId, offset: n.offset, value }); }
     for (const a of able) { const value = abilityValue(a, state); if (value !== null) out.push({ varStoreId: a.place.varStoreId, offset: a.place.offset, value }); }
     if (state.memory.slots.some((s) => s.populated)) for (const p of module) out.push({ varStoreId: p.varStoreId, offset: p.offset, value: p.value(state) });

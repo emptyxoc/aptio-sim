@@ -119,11 +119,12 @@ function isMapped(r: PageRecord): boolean {
   return r.code === ITEM && r.c >= MAPPED_FIRST && r.c <= MAPPED_LAST;
 }
 
-/** The list ends directly in front of the table: 8-byte pointers to CHAR16 texts. */
+/** The list ends in front of the table, after 8 bytes of padding at most: 8-byte pointers to CHAR16 texts. */
 function textsBefore(d: Uint8Array, tableAt: number): string[] {
   const toOffset = peMapper(d);
   const out: string[] = [];
-  for (let o = tableAt - 8; o >= 0 && out.length < MAX_TEXTS; o -= 8) {
+  const padded = tableAt >= 16 && u32(d, tableAt - 8) === 0 && u32(d, tableAt - 4) === 0;
+  for (let o = tableAt - (padded ? 16 : 8); o >= 0 && out.length < MAX_TEXTS; o -= 8) {
     const at = u32(d, o + 4) === 0 ? toOffset(u32(d, o)) : -1;
     let s = '';
     for (let i = at; at >= 0 && i + 2 <= d.length && s.length < 80; i += 2) {
@@ -157,13 +158,13 @@ function peMapper(d: Uint8Array): (rva: number) => number {
   };
 }
 
-function textLookup(table: StringTable | undefined): (id: number) => string {
+export function textLookup(table: StringTable | undefined): (id: number) => string {
   const language = table ? primaryLanguage(table) : null;
   const texts = language ? table!.languages[language]! : {};
   return (id) => (texts[id] ?? '').trim();
 }
 
-export function buildPages(table: VendorPageTable, setup: FormSet, strings: StringTable | undefined, lookup?: RowLookup): VendorPages {
+export function buildPages(table: VendorPageTable, setup: FormSet, strings: StringTable | undefined, lookup?: RowLookup, driverTitles: ReadonlyMap<string, string> = new Map()): VendorPages {
   const text = textLookup(strings);
   const byId = new Map(setup.forms.map((f) => [f.formId, f]));
   const out: VendorPages = { table, forms: [], rootMenu: [], mapped: [], unresolved: [], absent: [], warnings: [] };
@@ -216,8 +217,12 @@ export function buildPages(table: VendorPageTable, setup: FormSet, strings: Stri
         if (r.b === REST) { putAll(source); break; }
         if (r.c !== 0 && r.c !== CLAIM) { putAll(source.slice(r.b, r.c === REST ? undefined : r.b + r.c)); break; }
         const hits = source.filter((i) => hasPrompt(i, r.b));
-        if (hits.length === 0) out.absent.push(r);
+        // Pages of other drivers on that form are named by their title only
+        const title = r.b >= TEXT_PROMPT ? table.texts[r.b - TEXT_PROMPT] : undefined;
+        const guests = title === undefined ? [] : (byId.get(r.a)?.borrowed ?? []).filter((b) => driverTitles.get(b.formSetId) === title);
+        if (hits.length + guests.length === 0) out.absent.push(r);
         for (const i of hits) { put(i); if (r.c === CLAIM) claimed.add(i.key); }
+        for (const { formSetId, key, origin } of guests) borrow({ formSetId, key, origin });
         break;
       }
       case SPAN: case SPAN_AFTER: case SPAN_BEFORE: {

@@ -10,9 +10,15 @@ export class ProgramTexts {
   readonly #ids = new Map<string, number>();
   readonly #reverse = new Map<string, Map<string, string>>();
   language: () => string;
+  /** The setup offers "AI Optimized" as a value, so the board can overclock by itself. */
+  readonly hasAiOverclocking: boolean;
 
   constructor(model: FirmwareModel, language: () => string) {
     this.language = language;
+    this.hasAiOverclocking = model.formSets.some((s) => {
+      const texts = Object.entries(model.stringTables.find((t) => t.id === s.stringTableId)?.languages ?? {}).find(([l]) => /^en(-|$)/i.test(l))?.[1] ?? {};
+      return s.forms.some((f) => f.items.some((i) => i.kind === 'oneOf' && (i.options ?? []).some((o) => (texts[o.textId] ?? '').trim() === 'AI Optimized')));
+    });
     const size = (t: StringTable): number => Math.max(0, ...Object.values(t.languages).map((l) => Object.keys(l).length));
     this.#table = model.stringTables.filter((t) => t.moduleId.toUpperCase().startsWith(AMITSE)).sort((a, b) => size(b) - size(a))[0] ?? null;
     const english = this.#table && Object.keys(this.#table.languages).find((l) => /^en(-|$)/i.test(l));

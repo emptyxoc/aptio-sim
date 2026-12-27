@@ -26,6 +26,25 @@ export const amdFamilyName = (cpuId: number): string | undefined => AMD_NAMES[cp
 const STORE = /^A(?:md|od)Setup([A-Za-z0-9_]*)$/;
 const MODULE = /(?:Setup|SetupDxe|Cbs)([A-Z]{2,8})$/;
 
+/**
+ * The reference setups of AM4 by module GUID, the same on every AM4 image seen. They count before the CPUIDs in
+ * the code: in AGESA of mid-2020 each module names all processors, through a common library (ROG STRIX B550-F 1004),
+ * and the one for Raven Ridge names Vermeer too (MSI MS-7C91).
+ */
+const AM4_SETUPS: Record<string, number[]> = {
+  'A5E369C8-ABF9-4B43-B212-FF1BFD35666D': [0x800f], '3E7788CA-2BFC-4FCE-8122-5176CA492D9F': [0x810f, 0x820f],
+  'F27F4D0C-70E4-413B-A537-FF39A2199AA5': [0x860f, 0xa50f], '8E38A88A-C267-4131-A8CD-C0BC80A24CB5': [0x870f, 0xa20f],
+};
+
+/**
+ * AM4 overclocking pages by module GUID. Each waits for the protocol of one group of processor drivers (dependency
+ * section): AmdSocAm4Rv, AmdSocAm4Mts and Vmr, AmdSocAm4Rn and Czn. No page exists for the first Zen (800Fxx).
+ */
+const AM4_OVERCLOCKING: Record<string, number[]> = {
+  '07D279A1-34E4-4168-993B-178B3ACC68EF': [0x810f, 0x820f], 'A2702A3C-62FD-402D-B8C3-1D18F6C6FDE5': [0x870f, 0xa20f],
+  '55538D1E-B4C5-4BD5-B594-9B5BA9774F1E': [0x860f, 0xa50f],
+};
+
 const SETUP_GUID = '899407D7-99FE-43D8-9A21-79EC328CAC21';
 
 /** CPUID values a module compares with or passes on: immediate operands of cmp and mov, read as bytes. */
@@ -56,6 +75,7 @@ export function findVariants(modules: FirmwareModule[], formSets: FormSet[], var
   const isCopy = new Map(copies.flatMap((c) => c.others.map((o) => [o, c.first])));
   const amd = byProcessor(moduleById, formSets, varStores, isCopy);
   const result = amd.variants.length > 1 ? amd : byVolume(moduleById, formSets, isCopy);
+  if (result === amd) shareTwins(moduleById, formSets, amd);
   return { ...result, copies };
 }
 
@@ -71,8 +91,12 @@ function byProcessor(moduleById: Map<string, FirmwareModule>, formSets: FormSet[
     const store = (storeNames.get(formSet.id) ?? []).map((n) => STORE.exec(n)).find((x) => x);
     if (!store) continue;
     const module = moduleById.get(formSet.moduleId);
+    // The board's own Setup may read AMD's variable too (X470D4U)
+    if (module?.guid === SETUP_GUID) continue;
     const alone = formSets.filter((f) => f.moduleId === formSet.moduleId && (storeNames.get(f.id) ?? []).some((n) => STORE.test(n))).length === 1;
     const cpuIds = module && alone && !isCopy.has(formSet.id) ? cpuIdsIn(module).filter((c) => AMD_NAMES[c]) : [];
+    const known = AM4_SETUPS[module?.guid ?? ''];
+    if (known) cpuIds.splice(0, cpuIds.length, ...known);
     const code = (store[1] || MODULE.exec(module?.name ?? '')?.[1] || '').toUpperCase();
     members.push({ formSet, code, cpuIds });
   }
@@ -102,7 +126,33 @@ function byProcessor(moduleById: Map<string, FirmwareModule>, formSets: FormSet[
     const cpuFamilies = [...owner].filter(([, o]) => o.code === code).map(([c]) => c).sort((a, b) => a - b).map((c) => AMD_NAMES[c]!);
     return { id, label: cpuFamilies.length > 0 ? cpuFamilies.join(', ') : `Processor group ${code}`, ...(cpuFamilies.length > 0 ? { cpuFamilies } : {}), formSetIds: list.map((m) => m.formSet.id) };
   });
+  for (const formSet of formSets) {
+    const ids = AM4_OVERCLOCKING[moduleById.get(formSet.moduleId)?.guid ?? ''];
+    const variant = ids && !variantOf.has(formSet.id) && variants.find((v) => ids.some((c) => v.cpuFamilies?.includes(AMD_NAMES[c]!)));
+    if (!variant) continue;
+    variant.formSetIds.push(formSet.id);
+    variantOf.set(formSet.id, variant.id);
+  }
   return { variants, variantOf };
+}
+
+/**
+ * AM4 images of 32 MB hold two complete setups, one volume for Zen and Zen+, one for Zen 2 and later. The volume of
+ * the processor's own reference setup tells which one the board uses for it.
+ */
+function shareTwins(moduleById: Map<string, FirmwareModule>, formSets: FormSet[], amd: Omit<VariantResult, 'copies'>): void {
+  const volumeOf = (f: FormSet): number | undefined => moduleById.get(f.moduleId)?.volumeIndex;
+  const homes = amd.variants.map((v) => new Set(formSets.filter((f) => v.formSetIds.includes(f.id)).map(volumeOf)));
+  if (homes.some((h) => h.size !== 1)) return;
+  const volumes = new Set(homes.map((h) => [...h][0]));
+  if (volumes.size < 2) return;
+  for (const f of formSets) {
+    const volume = volumeOf(f);
+    if (amd.variantOf.has(f.id) || !volumes.has(volume)) continue;
+    const twins = new Set(formSets.filter((x) => x.guid === f.guid && moduleById.get(x.moduleId)?.guid === moduleById.get(f.moduleId)?.guid).map(volumeOf));
+    if ([...volumes].some((v) => !twins.has(v))) continue;
+    amd.variants.forEach((v, i) => { if (homes[i]!.has(volume)) v.formSetIds.push(f.id); });
+  }
 }
 
 function byVolume(moduleById: Map<string, FirmwareModule>, formSets: FormSet[], isCopy: Map<string, string>): Omit<VariantResult, 'copies'> {

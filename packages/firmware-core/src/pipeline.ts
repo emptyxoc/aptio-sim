@@ -7,6 +7,8 @@ import { extractResources as readResources } from '@aptio/interface-assets';
 import { toFirmwareModules } from '@aptio/parser-wasm';
 import { applyAmiData } from './ami/index.ts';
 import { readAmibios8 } from './amibios8/index.ts';
+import { findDriverFlags } from './ami/driver-flags.ts';
+import { findDriverLines } from './ami/driver-lines.ts';
 import { withTwinPages } from './ami/msi.ts';
 import { withoutStockPages } from './ami/stock.ts';
 import type { AmiResult } from './ami/index.ts';
@@ -129,7 +131,10 @@ export async function analyse(input: AnalyseInput, deps: AnalyseDeps | UnpackEng
   onProgress('resources');
   const resources = step('resources', 'Reading the pictures and fonts', () => extractResources(image, info), { ...EMPTY_RESOURCES });
 
+  const driverLines = info.vendor === 'asus' || info.vendor === 'msi' ? step('resources', 'Reading the lines of the setup driver', () => findDriverLines(image.modules), []) : [];
+
   const formSets = ami?.formSets ?? forms.formSets;
+  const driverFlags = step('menus', 'Reading the processor table of the overclocking driver', () => findDriverFlags(image.modules, formSets, forms.varStores), []);
   const all = [...image.warnings, ...warnings, ...forms.warnings, ...(ami?.warnings ?? [])];
   const level = decideLevel(formSets, ami, all);
   let formCount = 0;
@@ -151,6 +156,8 @@ export async function analyse(input: AnalyseInput, deps: AnalyseDeps | UnpackEng
     varStores: ami?.varStores ?? forms.varStores,
     stringTables: forms.stringTables,
     resources,
+    ...(driverLines.length > 0 ? { driverLines } : {}),
+    ...(driverFlags.length > 0 ? { driverFlags } : {}),
     counts: {
       ...image.counts, hiiPackages: forms.hiiPackageCount, formSets: formSets.length, forms: formCount, questions,
       pictures: resources.pictures.length, fonts: resources.fonts.length,

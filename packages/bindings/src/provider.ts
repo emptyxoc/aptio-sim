@@ -2,10 +2,12 @@ import type { BindingRule, FirmwareModel, FormRef, HardwareState, HardwareStore,
 import { COMPUTED, isUnknown, KEEP, withWeekday } from './computed.ts';
 import type { ComputedValue } from './computed.ts';
 import { createAmibios8Rows } from './amibios8.ts';
+import { hasPlainRatio } from './asus-amd.ts';
 import { asusLines } from './asus-lines.ts';
 import { createBootList } from './boot.ts';
 import { evgaLines } from './evga-lines.ts';
 import { createEvgaEntries } from './evga-numbers.ts';
+import { msiProfileLines } from './msi-amd.ts';
 import { createNumberEntries } from './numbers.ts';
 import { compileRules, fillGroups } from './match.ts';
 import type { CompiledRule, RuleProblem } from './match.ts';
@@ -175,7 +177,14 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
     if (mode) voltageMode = { page: `${info.formSetId}/${info.formId}`, text: mode[1]! };
   }
 
+  /** The driver's own words by the first two words of the line: "Target DRAM" gives "Target DRAM Frequency : ". */
+  const lead = (line: string): string => line.trim().split(/\s+/, 2).join(' ').toLowerCase();
+  const driverWords = new Map((model.driverLines ?? []).filter((l) => (model.driverLines ?? []).filter((x) => lead(x) === lead(l)).length === 1).map((l) => [lead(l), l.replace(/%dMHz$/i, '')]));
+
   const own = asusLines(model);
+  const profileLines = msiProfileLines(model);
+  /** Boards before DDR5 write "3600MHz" where newer ones write "6000MT/s"; the profile line tells which. */
+  const saysMHz = model.interface.vendor === 'msi' && (model.driverLines ?? []).some((l) => /^Profile%d: DDR\d %dMHz/.test(l));
   const evga = model.interface.family === 'evga' ? evgaLines(model) : null;
   const a8 = model.interface.family === 'amibios8' ? createAmibios8Rows(model, () => hardware.get()) : null;
   /** Chosen under "DIMM Slot #", counted from 0. */
@@ -220,6 +229,8 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
       if (evgaLine) return row.kind === 'numeric' ? { ...withoutRule(row, info), ...evgaLine } : evgaLine;
       const line = own.lines.get(row.key)?.(hardware.get(), slots.get(`${info.formSetId}/${info.formId}`) ?? 0);
       if (line !== undefined && line !== null) return { ...(row.kind === 'subtitle' ? { prompt: line } : { valueText: line }), origin: { tag: 'simulated', rule: 'asus-driver-lines' } };
+      const profileLine = profileLines.get(row.key)?.(hardware.get(), 0);
+      if (profileLine) return { prompt: profileLine, origin: { tag: 'simulated', rule: 'msi-profile-line' } };
       if (row.kind === 'ref') {
         const prompt = boot.promptOf(info);
         return prompt === null ? withoutRule(row, info) : { prompt, origin: { tag: 'simulated', rule: 'boot-list' } };
@@ -228,14 +239,24 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
         const text = withWeekday(row.valueText);
         return text === null ? null : { valueText: text, origin: row.valueOrigin };
       }
+      // The driver writes the profile over "Profile #1": "D.O.C.P DDR4-%4d %d-%d-%d-%d" and "-%d.%02dV".
+      const nth = row.kind === 'oneOf' && info.prompt === 'D.O.C.P.' && model.interface.vendor === 'asus' ? /^Profile #(\d)$/.exec(cleanText(row.valueText))?.[1] : undefined;
+      const profile = nth ? hardware.get().memory.profiles.filter((p) => p.kind === 'XMP' || p.kind === 'DOCP')[Number(nth) - 1] : undefined;
+      if (profile) {
+        const { cl, rcd, rp, ras } = profile.timings;
+        return { valueText: `D.O.C.P DDR4-${profile.speedMTs} ${cl}-${rcd}-${rp}-${ras}-${profile.voltage.toFixed(2)}V`, origin: { tag: 'simulated', rule: 'asus-docp-profile' } };
+      }
+      if (info.prompt === '> CPU Core Ratio' && model.interface.vendor === 'asus' && hasPlainRatio(hardware.get())) {
+        return { ...withoutRule(row, info), prompt: 'CPU Core Ratio', origin: { tag: 'inferred', rule: 'asus-amd-plain-ratio' } };
+      }
       // On ASUS monitor pages the user can switch a reading off; then the option text stays.
       if (info.liveOption !== undefined && typeof row.value === 'number' && row.value === 0) return null;
       const found = resolve(info);
       if (!found) return withoutRule(row, info);
       const origin = originOf(found.hit);
       if (found.value === KEEP) return { valueText: row.kind === 'subtitle' ? '' : info.liveOption !== undefined ? info.original : row.valueText, origin };
-      if (row.kind === 'subtitle') return { prompt: /N\/A\s*$/i.test(row.prompt) ? row.prompt.replace(/N\/A\s*$/i, found.value) : found.value, origin };
-      return { valueText: found.value, origin };
+      if (row.kind === 'subtitle') return { prompt: /N\/A\s*$/i.test(row.prompt) ? `${driverWords.get(lead(row.prompt)) ?? row.prompt.replace(/N\/A\s*$/i, '')}${found.value}` : found.value, origin };
+      return { valueText: saysMHz ? found.value.replace(/^(\d+)MT\/s$/, '$1MHz') : found.value, origin };
     },
     numberEntry,
     dynamicRows: (page, rows) => (a8 ? a8.rowsFor(page.formId, rows) : boot.rowsFor(page, rows)),

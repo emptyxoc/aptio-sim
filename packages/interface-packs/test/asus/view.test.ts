@@ -19,6 +19,7 @@ function drive(m: FirmwareModel): Driver {
 
 const GENE = 'asus-m11-gene-1602';
 const IMPACT = 'asus-m7-impact-3503';
+const B550 = 'asus-b550-plus-3645';
 const NEO = 'asus-b850i-neo-1804';
 const R6E = 'asus-r6e-4401';
 
@@ -109,6 +110,15 @@ describe.skipIf(!hasImage(GENE))('positions on XI GENE, measured in screenshots'
     }
     // The damage must not simply hide the page.
     expect(menus).toBeGreaterThan(10);
+  });
+});
+
+describe.skipIf(!hasImage(B550))('the hardware monitor of a B550 board', () => {
+  it('shows processor, memory and voltages, without a prediction', async () => {
+    const d = drive(await loadModel(B550));
+    d.tab('Ai Tweaker');
+    const labels = d.view.regions().filter((r) => r.id.startsWith('monitor:')).map((r) => r.label!.split(':')[0]);
+    expect(labels).toEqual(['Frequency', 'Temperature', 'BCLK Freq', 'Core Voltage', 'Ratio', 'Frequency', 'Capacity', '+12V', '+5V', '+3.3V']);
   });
 });
 

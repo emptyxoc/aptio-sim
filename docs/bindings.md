@@ -56,7 +56,7 @@ The X870 Tachyon holds three questions for the same byte (Setup+136): XMP and EX
 The same search works on other boards, at a different offset on almost every one:
 
 - Row checked and shown, among others: X870 Tachyon and Elite, Z890 Tachyon, Z790 and Z490 Elite, Maximus XI Gene, and Intel boards of MSI.
-- **Hidden: AMD boards of MSI (X870 and B650 Tomahawk, both B450 Tomahawk).** A second byte, `MsiOcInfoFlag`+1 with values 1 to 7, chooses between several A-XMP and EXPO rows. Its meaning is not proven, so it is not set.
+- AMD boards of MSI also need the processor kind, see [MSI boards for AMD processors](#msi-boards-for-amd-processors).
 - Maximus XII Apex and Z890 Apex need no switch, their row is never hidden.
 
 ## Bytes that drivers set
@@ -67,6 +67,48 @@ The same search works on other boards, at a different offset on almost every one
 | memory profile switches | found from the conditions, see above |
 | `PNP0501_0_VV`+0, `PNP0501_1_VV`+0, `SerialPortsEnabledVar`+0/+1 | serial ports, only when the board's count is known |
 | `UsbControllerNum`+2/+3 | EHCI and XHCI count, only when known |
+| `AutoDetectData` (ASUS, AMD) | what a driver finds out about the processor, see below |
+| `VARSTORE_OCMR_SETTINGS_NAME`, bytes without a visible setting (ASUS, AM5) | 1 where the memory speed, the ratio or Precision Boost Overdrive may be changed (the two of the processor not on A620); one bit for each DOCP and EXPO profile |
+
+### ASUS boards for AMD processors
+
+Most rows of the Ai Tweaker and DRAM timing pages are hidden while `AutoDetectData` is empty. The place of a byte differs between versions, so `asus-amd.ts` finds its meaning in the conditions that use it.
+
+| Byte | Value | Found by |
+|---|---|---|
+| +1, two bytes | processor kind, one bit each: 1 Bristol Ridge, 2 Summit Ridge, 4 Pinnacle Ridge, 10h Raven Ridge, 20h Dali, 40h Picasso, 80h Matisse and Castle Peak, 100h Renoir and Chagall, 200h Vermeer, 400h Cezanne | CPUID comparisons in the driver (B550-F 1004, B550-Plus 3645, Crosshair VII 6102, WRX80E 1901) |
+| +1, one byte | the same as numbers 1 to 8 | the driver of B450M-A 4645; used where conditions compare with 3, 5, 6 or 7 |
+| +1 on AM5 | 2 Raphael, 4 Phoenix, 10h Granite Ridge, 20h Strix Point, 40h Krackan Point | inferred from the rows, not read from code |
+| +0 on X399 | 2 first, 5 second Threadripper generation | inferred from the rows |
+| family | 17h or 19h | compared with 23 and 25 |
+| graphics, core count, dies, core complexes | from the processor | rows "GPU Boost", "CCD Control", "CCD n", "CCXn Ratio" |
+| profiles | bit 0 first, bit 1 second | the three "D.O.C.P." rows |
+
+The driver also changes texts: "Target DRAM Speed : N/A" becomes "Target DRAM Frequency : 3600MHz" (`model.driverLines` holds these templates), "Profile #1" becomes the data of the profile, and "> CPU Core Ratio" loses its arrow from Picasso on (proven on B550-F 1004).
+
+Not done: with D.O.C.P. the board also fills in BCLK and memory frequency.
+
+### MSI boards for AMD processors
+
+The overclocking pages hold most rows once for each processor kind and hide them by the variable `MsiOcInfoFlag`. `msi-amd.ts` sets it. Places and values were read from the driver `MsiOcDxe` (B550 Gaming Edge 1.L2, B450 Tomahawk J.B, X870 Tomahawk A.94); they are the same on all AM4 images seen and on all AM5 images seen. An image with other widths is left alone.
+
+| AM4 | Value | AM5 | Value |
+|---|---|---|---|
+| +1 | 1 Summit Ridge, 3 Pinnacle Ridge, 2 Raven Ridge and Picasso, 4 Matisse, 5 Renoir, 6 Vermeer, 7 Cezanne, 0 Bristol Ridge | +1 | 1 A40F, 2 Raphael, 3 and 4 Phoenix, 5 Granite Ridge, 6 B60F |
+| +8, two bytes | highest graphics clock, 0 without graphics | +14 | processor line, 40h for stacked cache |
+| +10, two bytes | PCI number of the chipset | +15, two bytes | the same |
+| +12 | stacked cache | +76 to +83 | two bytes for each memory slot |
+| +38 | processor has AMD's overclocking interface | +148, +154, +156 | dies, cores for each die, cores |
+| +72 | memory profiles | +85, +96 | memory profiles, one bit each |
+| +88 to +95 | cores, threads for each core, dies, core complexes | | |
+
+Inferred: answers of the processor's own firmware (+39 to +41, on AM5 +20 to +28) are "yes", the ratio of a 7000X3D is locked, and a board whose setup has the page "DigitALL Power" carries the voltage chip for it.
+
+The lines below A-XMP and EXPO ("Profile1: DDR4 3600MHz 16-19-19-39", "Profile2: None") use the template of the driver.
+
+### AMD Overclocking
+
+`aod-amd.ts` sets the bytes that show the rows. On AM4 they come from the driver's table (`model.driverFlags`, see [ami-data-format.md](ami-data-format.md)) and the CPUID. "ECO Mode" has two settings, one for processors up to 65 W and one for those above. On AM5 the driver copies a list of unlocked functions from the processor into bytes +3 to +11 of `AodSetup*`. Inferred: desktop processors have all of them.
 
 ## Settings that change the hardware
 
@@ -93,6 +135,7 @@ Drivers fill `ProcMitAttrib` or `HswMitAttrib` and `MemMitAttrib` before setup o
 - A byte that hides or locks rows only while it is 0 is an ability: 1 for AMD and for unlocked Intel models (K, KF, KS, X, XE). Hyper-Threading and E-core rows follow the processor.
 - A byte compared with the number in "Turbo Ratio (4-Core Active)" is the number of cores; E-core ratios get 8 groups, C-states 10 (plausible).
 - X.M.P. on DDR3 and DDR4 boards: 0 without a profile, 2 for one, 4 for two.
+- Rows named "GFX ..." are hidden for AM4 processors without graphics.
 - Bytes with other comparisons stay 0, for example those of CPU generations.
 Checked: frequency page of the SOC Force against a review picture of a Z97X-SOC, row by row (test in `old-boards.test.ts`).
 

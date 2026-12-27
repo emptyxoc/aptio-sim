@@ -20,8 +20,22 @@ export interface FirmwareModel {
   varStores: VarStore[];
   stringTables: StringTable[];
   resources: InterfaceResources;
+  /** printf templates of the setup driver that replace lines of the forms, such as "Target DRAM Frequency : %dMHz" (ASUS)
+   *  or "Profile%d: DDR4 %dMHz %d-%d-%d-%d" (MSI). */
+  driverLines?: string[];
+  /** Bytes that a driver sets at start from its own table of processors. */
+  driverFlags?: DriverFlag[];
   counts: ReportCounts;
   warnings: Warning[];
+}
+
+/** The byte becomes 1 when the bit of the processor is in `mask`, else 0. The bits are those of AMD's AM4 overclocking driver. */
+export interface DriverFlag {
+  varStoreId: string;
+  offset: number;
+  mask: number;
+  /** Two bytes behind ECO Mode, by the processor's power: up to 65 W, or more. */
+  only?: 'up-to-65w' | 'over-65w';
 }
 
 export interface FirmwareIdentity {

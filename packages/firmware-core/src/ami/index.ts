@@ -1,11 +1,12 @@
 import type {
-  DefaultSource, FirmwareImage, FormItem, FormSet, OptionValue, Question, QuestionDefaults, RootMenuEntry, StringTable,
+  DefaultSource, FirmwareImage, FirmwareModule, FormItem, FormSet, OptionValue, Question, QuestionDefaults, RootMenuEntry, StringTable,
   VarStore, Variant, Warning,
 } from '@aptio/contracts';
 import type { ParsedForms } from '../forms/index.ts';
 import { accessOf } from './access.ts';
+import { findDriverLinks, placeDriverLinks } from './driver-pages.ts';
 import { createRowLookup, findRowMaps } from './gigabyte-map.ts';
-import { buildPages, findPageTable, mappedForms } from './gigabyte.ts';
+import { buildPages, findPageTable, mappedForms, textLookup } from './gigabyte.ts';
 import type { VendorPages } from './gigabyte.ts';
 import { findDefaultStores } from './nvar.ts';
 import type { DefaultStore, DefaultVariable } from './nvar.ts';
@@ -88,12 +89,12 @@ export function applyAmiData(image: Pick<FirmwareImage, 'modules'>, parsed: Pick
   const root = attempt<RootMenuResult>('The top-level menu list', () => findRootMenu(image.modules, parsed.formSets, setupData, parsed.stringTables), { entries: [], method: 'none', excluded: [], notInOrderList: [], runs: [] });
   const { variants, variantOf, copies } = attempt<VariantResult>('Variants', () => findVariants(image.modules, parsed.formSets, parsed.varStores), { variants: [], variantOf: new Map(), copies: [] });
 
-  const varStores = attachStoreDefaults(parsed.varStores, defaultStores);
+  const varStores = attachStoreDefaults(parsed.varStores, defaultStores, parsed.formSets, image.modules);
   const storeById = new Map(varStores.map((v) => [v.id, v]));
   const stats: AmiStats = { questions: 0, withRecord: 0, withoutRecord: 0, mismatched: 0, bySource: {}, compared: 0, disagree: 0, disagreements: [], pairs: {}, conditional: 0 };
   const records = indexRecords(setupData);
 
-  const formSets = parsed.formSets.map((fs): FormSet => {
+  let formSets = parsed.formSets.map((fs): FormSet => {
     const table = records.get(recordKey(fs.guid, fs.classValue));
     const usable = table && fitsFormSet(table.controls, fs) ? table : undefined;
     if (table && !usable) warn('setupdata-mismatch', `The setupdata records do not fit form set ${fs.guid}; they are ignored`, 'warn', table.moduleGuid);
@@ -119,19 +120,36 @@ export function applyAmiData(image: Pick<FirmwareImage, 'modules'>, parsed: Pick
     };
   });
 
+  formSets = attempt('The pages of other drivers', () => placeDriverLinks(formSets, findDriverLinks(image.modules, formSets, varStores)), formSets);
+
   // Gigabyte draws its own pages from the items of AMI's forms; they join the Setup form set as further forms
-  const vendorPages = attempt('The vendor page table', () => {
-    const at = formSets.findIndex((f) => f.guid === SETUP_FORM_SET && f.id === (root.entries[0]?.formSetId ?? f.id));
+  const volumeOf = new Map(image.modules.map((m) => [m.id, m.volumeIndex]));
+  // The same driver in two builds for two families is no needless copy
+  const variantById = new Map(formSets.map((f) => [f.id, f.variantId]));
+  const needless = new Set(copies.flatMap((c) => c.others.filter((o) => variantById.get(o) === variantById.get(c.first))));
+  const titles = new Map(formSets.map((f) => [f.id, textLookup(parsed.stringTables.find((t) => t.id === f.stringTableId))(f.titleId)]));
+  const readVendorPages = (at: number, modules: FirmwareModule[]): VendorPages | null => {
     const setup = formSets[at];
     const strings = parsed.stringTables.find((t) => t.id === setup?.stringTableId);
-    const table = setup ? findPageTable(image.modules, setup, strings) : null;
+    const table = setup ? findPageTable(modules, setup, strings) : null;
     if (!setup || !table) return null;
     const wanted = mappedForms(table);
     const maps = wanted.size > 0 ? attempt('The row maps of the vendor drivers', () => findRowMaps(image.modules, wanted), []) : [];
-    const lookup = createRowLookup(maps, image.modules, formSets, variants, new Set(copies.flatMap((c) => c.others)));
-    const pages = buildPages(table, setup, strings, lookup);
+    const lookup = createRowLookup(maps, image.modules, formSets, variants, needless);
+    const pages = buildPages(table, setup, strings, lookup, titles);
     if (pages.rootMenu.length === 0) return null;
     formSets[at] = { ...setup, forms: [...pages.forms, ...setup.forms] };
+    return pages;
+  };
+  const vendorPages = attempt('The vendor page table', () => {
+    const main = formSets.findIndex((f) => f.guid === SETUP_FORM_SET && f.id === (root.entries[0]?.formSetId ?? f.id));
+    const pages = readVendorPages(main, image.modules);
+    // An image with two complete setups holds a page table for each, in its own volume
+    const home = volumeOf.get(formSets[main]?.moduleId ?? '');
+    if (pages) formSets.forEach((f, at) => {
+      const volume = volumeOf.get(f.moduleId);
+      if (at !== main && f.guid === SETUP_FORM_SET && volume !== home) readVendorPages(at, image.modules.filter((m) => m.volumeIndex === volume));
+    });
     return pages;
   }, null);
   for (const w of vendorPages?.warnings ?? []) if (warnings.length < MAX_WARNINGS) warnings.push(w);
@@ -195,10 +213,29 @@ function fitsFormSet(controls: Map<number, SetupDataControl>, fs: FormSet): bool
   return checked === 0 || hit >= checked * 0.9;
 }
 
-function attachStoreDefaults(varStores: VarStore[], stores: DefaultStore[]): VarStore[] {
+/**
+ * AM4 images of 32 MB hold two setups under the same names, each with its own default stores (MSI MS-7C91: "Setup" has 1475
+ * and 2018 bytes). A store of the right size counts first, then the one in the volume of the setup.
+ */
+function attachStoreDefaults(varStores: VarStore[], stores: DefaultStore[], formSets: readonly FormSet[], modules: readonly FirmwareModule[]): VarStore[] {
+  const volumes = new Map(modules.map((m) => [m.id, m.volumeIndex]));
+  const names = new Map<string, number>();
+  for (const v of varStores) names.set(`${v.name}/${v.guid}/${v.id.slice(0, 36)}`, (names.get(`${v.name}/${v.guid}/${v.id.slice(0, 36)}`) ?? 0) + 1);
+  const home = (v: VarStore): number | undefined => {
+    if ((names.get(`${v.name}/${v.guid}/${v.id.slice(0, 36)}`) ?? 0) < 2) return undefined;
+    const owner = formSets.find((f) => v.id.startsWith(`${f.id}/`));
+    return owner ? volumes.get(owner.moduleId) : undefined;
+  };
   const lookup = (kind: DefaultStore['name'], v: VarStore): { variable: DefaultVariable; store: DefaultStore } | undefined => {
-    for (const store of stores) {
-      if (store.name !== kind) continue;
+    const all = stores.filter((s) => s.name === kind);
+    const volume = home(v);
+    const fits = (s: DefaultStore): number => {
+      const x = s.variables.find((y) => y.name === v.name && (y.guid === v.guid || y.guid === null));
+      return x && x.data.length === v.size ? (volume !== undefined && volumes.get(s.moduleId) === volume ? 2 : 1) : 0;
+    };
+    // The sort is stable, so the live store stays first among equals.
+    if (volume !== undefined) all.sort((a, b) => fits(b) - fits(a));
+    for (const store of all) {
       const exact = store.variables.find((x) => x.name === v.name && x.guid === v.guid);
       if (exact) return { variable: exact, store };
       // Some live stores have an empty GUID table; the name alone is enough when it is unique

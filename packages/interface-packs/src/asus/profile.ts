@@ -91,7 +91,7 @@ export const MEASURED = {
 export const TEXT_COLOURS: Record<number, number> = { 33: 0xffffff00, 44: 0xffffff00 };
 
 /** The setup code paints these lines yellow (hwj-13, kg-01). The image stores them as plain grey headings. */
-export const YELLOW_LINES = /^Target (CPU|DRAM|Cache|iGPU|DMI)\b.*:/;
+export const YELLOW_LINES = /^Target (CPU|DRAM|FCLK|Cache|iGPU|DMI)\b.*:/;
 
 /** The image's own list of keys: "F1: General Help, F2: Previous Values, F5: Optimized Defaults, F10: Save, F12: Print Screen". */
 export const KEY_MAP: SetupKeyMap = {

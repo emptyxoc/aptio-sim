@@ -27,7 +27,7 @@ const oc = (prompt: string): MatchFields => ({ prompt, formTitle: OC_PAGE });
  * stored number is not proven: Gigabyte's memory multiplier and all voltages.
  */
 export const EFFECT_RULES: readonly EffectRule[] = [
-  { id: 'effect.profile', match: oc('^(?:XMP\\/EXPO Profile|Extreme Memory Profile ?\\(X\\.?M\\.?P\\.?\\)|A-XMP|EXPO|XMP|Ai Overclock Tuner|Load XMP Setting|(?:XMP|EXPO|DOCP)(?: Profile)?)$'), effect: 'memoryProfile' },
+  { id: 'effect.profile', match: oc('^(?:XMP\\/EXPO Profile|Extreme Memory Profile ?\\(X\\.?M\\.?P\\.?\\)|A-XMP|EXPO|XMP|Ai Overclock Tuner|Load XMP Setting|D\\.O\\.C\\.P\\.|(?:XMP|EXPO|DOCP)(?: Profile)?)$'), effect: 'memoryProfile' },
   { id: 'effect.memory.speed', match: oc('^DRAM Frequency$'), effect: 'memorySpeed' },
   { id: 'effect.bclk', match: oc('^BCLK Frequency$'), effect: 'bclk' },
   { id: 'effect.ratio', match: oc('^(?:CPU Clock Ratio|CPU Ratio|(?:1|All|ALL)-Core Ratio Limit)$'), effect: 'cpuRatio' },
@@ -63,7 +63,7 @@ function change(d: HardwareState, effect: EffectName, text: string, start: Hardw
     }
     case 'bclk': d.cpu.bclkMHz = within(numberOf(text), 40, 1000) ?? start.cpu.bclkMHz; return;
     case 'memoryProfile': {
-      const m = /^(?:(XMP|EXPO|DOCP)(?: Profile)?|Profile)\s*(III|II|I|\d)?\b/i.exec(text);
+      const m = /^(?:(XMP|EXPO|DOCP)(?: Profile)?|Profile)\s*#?(III|II|I|\d)?\b/i.exec(text.replace(/^D\.O\.C\.P\./i, 'DOCP'));
       const kinds = !m?.[1] ? ['XMP', 'DOCP', 'EXPO'] : m[1].toUpperCase() === 'EXPO' ? ['EXPO'] : ['XMP', 'DOCP'];
       const nth = m?.[2] ? (/^\d$/.test(m[2]) ? Number(m[2]) : m[2].length) : 1;
       // A kit has at most a few profiles; a choice it does not have changes nothing.
