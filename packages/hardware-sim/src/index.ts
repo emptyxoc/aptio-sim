@@ -1,0 +1,13 @@
+export { createHardwareStore, DEFAULT_CLOCK_MS } from './store.ts';
+export type { HardwareStoreOptions, SimulatedHardwareStore } from './store.ts';
+export { NO_HARDWARE, PRESETS, presetById } from './presets.ts';
+export type { BoardExtras, SimulatedBoard } from './board.ts';
+export { platformOf, presetFromIdentity, presetsFor } from './platform.ts';
+export type { Platform } from './platform.ts';
+export { HardwareValidationError, validateHardware } from './validate.ts';
+export type { HardwareIssue } from './validate.ts';
+export { CPUS, cpuInfo, cpuState } from './cpus.ts';
+export type { CpuInfo } from './cpus.ts';
+export { COOLERS, DRIVES, drive, fan, fitCooler, fitKit, KITS, slots } from './parts.ts';
+export type { CoolerId, DriveId, KitId, MemoryKit } from './parts.ts';
+export { cpuBaseFrequencyMHz, cpuFrequencyMHz, fanDuty, interpolateCurve, populatedChannels, totalMemoryMB } from './derive.ts';

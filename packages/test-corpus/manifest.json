@@ -1,0 +1,1153 @@
+{
+ "version": 1,
+ "images": [
+  {
+   "id": "gb-x870-tachyon-f10",
+   "vendor": "gigabyte",
+   "board": "X870 AORUS TACHYON ICE",
+   "file": {
+    "name": "X870ATACHYONICE.F10",
+    "size": 33554432,
+    "sha256": "abc32988296a315c73cf4fd02389cd56801345dd4fb45c3a84723f891c003f78"
+   },
+   "source": {
+    "url": null,
+    "productPage": "https://www.gigabyte.com/Motherboard/X870-AORUS-TACHYON-ICE/support",
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.41", "how": "hand" },
+    "projectVersion": { "value": "10.00", "how": "hand" },
+    "biosTag": { "value": "8ARPL322", "how": "hand" },
+    "buildDate": { "value": "2026-12-07", "how": "hand" },
+    "biosVersion": { "value": "F10", "how": "vendor" },
+    "interfaceSet": { "value": "GB-3", "how": "tool" },
+    "family": { "value": "gigabyte-uc2", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "gb-z890-tachyon-f2",
+   "vendor": "gigabyte",
+   "board": "Z890 AORUS TACHYON ICE",
+   "file": {
+    "name": "Z890ATACHYONDXE.F2",
+    "size": 33554432,
+    "sha256": "5d44108361773108a8088e28cdae43b38a754d2ad14ca95a456daaab01d886a7"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.32", "how": "hand" },
+    "projectVersion": { "value": "02.40", "how": "hand" },
+    "biosTag": { "value": "8AARL112", "how": "hand" },
+    "buildDate": { "value": "2026-06-11", "how": "hand" },
+    "biosVersion": { "value": "F2", "how": "vendor" },
+    "interfaceSet": { "value": "GB-3", "how": "tool" },
+    "family": { "value": "gigabyte-uc2", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "gb-z77x-up7-f5",
+   "vendor": "gigabyte",
+   "board": "Z77X-UP7",
+   "file": {
+    "name": "z77xup7.f5",
+    "size": 8388608,
+    "sha256": "e8ba55eb7356d5464f092051811d87dd7465efe1f978df972c322e0952bceb2d"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "F5", "how": "hand" },
+    "biosTag": { "value": "8A21AG01", "how": "hand" },
+    "buildDate": { "value": "2012-11-22", "how": "hand" },
+    "biosVersion": { "value": "F5", "how": "vendor" },
+    "interfaceSet": { "value": "GB-1a", "how": "tool" },
+    "family": { "value": "gigabyte-z77", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "gb-soc-force-x04",
+   "vendor": "gigabyte",
+   "board": "Z97X-SOC FORCE",
+   "file": {
+    "name": "x04meucode.bin",
+    "size": 16777216,
+    "sha256": "542fd02b68d3fd528b54855684b5a625bcb7684b376c4aa8c065ee0f733821ed"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "modified": true,
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "X04", "how": "hand" },
+    "biosTag": { "value": "8A06AG0G", "how": "hand" },
+    "buildDate": { "value": "2014-04-28", "how": "hand" },
+    "interfaceSet": { "value": "GB-1b", "how": "tool" },
+    "family": { "value": "gigabyte-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asrock-z97-ocf-112d",
+   "vendor": "asrock",
+   "board": "Z97 OC Formula",
+   "file": {
+    "name": "Z97OCF1.12D",
+    "size": 8392704,
+    "sha256": "99edfd778fcd9f3e97d0a7268514634566b558cc86e8255f5b6857dd67609a51"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "01.12", "how": "hand" },
+    "biosTag": { "value": "A1092112", "how": "hand" },
+    "buildDate": { "value": "2014-10-02", "how": "hand" },
+    "biosVersion": { "value": "1.12D", "how": "vendor" },
+    "interfaceSet": { "value": "ASR-1", "how": "tool" },
+    "family": { "value": "asrock-classic", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-z890-apex-3402",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS Z890 APEX",
+   "file": {
+    "name": "ROG-MAXIMUS-Z890-APEX-ASUS-3402.CAP",
+    "size": 33558528,
+    "sha256": "7bac11b1dabd6b19f34cfe65c6bc188369e53bdf5c0934d778b293b591202cb1"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.32", "how": "hand" },
+    "projectVersion": { "value": "34.02", "how": "hand" },
+    "biosTag": { "value": "A5565", "how": "hand" },
+    "buildDate": { "value": "2026-09-18", "how": "hand" },
+    "biosVersion": { "value": "3402", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2b", "how": "tool" },
+    "family": { "value": "asus-z890", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-z790-apex-encore-2301",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS Z790 APEX ENCORE",
+   "file": {
+    "name": "ROG-MAXIMUS-Z790-APEX-ENCORE-ASUS-2301.CAP",
+    "size": 33558528,
+    "sha256": "fdba3937691a9032f609eb13083ddbdb4ff9f421388971ed7ebeccd6efa4232d"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.27", "how": "hand" },
+    "projectVersion": { "value": "23.01", "how": "hand" },
+    "biosTag": { "value": "A5470", "how": "hand" },
+    "buildDate": { "value": "2026-09-18", "how": "hand" },
+    "biosVersion": { "value": "2301", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-z690-apex-4601",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS Z690 APEX",
+   "file": {
+    "name": "ROG-MAXIMUS-Z690-APEX-ASUS-4601.CAP",
+    "size": 33558528,
+    "sha256": "c5ac726214f4732a9bb9c2ca52c1ccc797609c421b72584174caf2c3ffe2d3fc"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.27", "how": "hand" },
+    "projectVersion": { "value": "46.01", "how": "hand" },
+    "biosTag": { "value": "A5263", "how": "hand" },
+    "buildDate": { "value": "2026-05-22", "how": "hand" },
+    "biosVersion": { "value": "4601", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m12-apex-3401",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS XII APEX",
+   "file": {
+    "name": "ROG-MAXIMUS-XII-APEX-ASUS-3401.CAP",
+    "size": 33558528,
+    "sha256": "ef3366836b1112f092e7573d7837058597fd068b58bf66afb758bb8664e31e63"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.17", "how": "hand" },
+    "projectVersion": { "value": "34.01", "how": "hand" },
+    "biosTag": { "value": "A5062", "how": "hand" },
+    "buildDate": { "value": "2026-05-27", "how": "hand" },
+    "biosVersion": { "value": "3401", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m11-gene-1602",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS XI GENE",
+   "file": {
+    "name": "ROG-MAXIMUS-XI-GENE-ASUS-1602.CAP",
+    "size": 16781312,
+    "sha256": "cefca1e42eb488308a75ae5421b3f4491f7173425ce8a39c75b3b1e29945769a"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.13", "how": "hand" },
+    "projectVersion": { "value": "00.33", "how": "hand" },
+    "biosTag": { "value": "A4822", "how": "hand" },
+    "buildDate": { "value": "2020-06-04", "how": "hand" },
+    "biosVersion": { "value": "1602", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m11-apex-1602",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS XI APEX",
+   "file": {
+    "name": "ROG-MAXIMUS-XI-APEX-ASUS-1602.CAP",
+    "size": 16781312,
+    "sha256": "c7f94ee595a363524d7e4823b310b00b9e88a3c3262bd483cfee64a0a382e363"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.13", "how": "hand" },
+    "projectVersion": { "value": "00.33", "how": "hand" },
+    "biosTag": { "value": "A4902", "how": "hand" },
+    "buildDate": { "value": "2020-06-04", "how": "hand" },
+    "biosVersion": { "value": "1602", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m10-apex-2701",
+   "vendor": "asus",
+   "board": "ROG MAXIMUS X APEX",
+   "file": {
+    "name": "ROG-MAXIMUS-X-APEX-ASUS-2701.CAP",
+    "size": 16779264,
+    "sha256": "4740c42021d14526070f3b6e2cad6dc3175699408b3cec12d314a84197f11ced"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.12", "how": "hand" },
+    "projectVersion": { "value": "00.37", "how": "hand" },
+    "biosTag": { "value": "A4372", "how": "hand" },
+    "buildDate": { "value": "2021-07-13", "how": "hand" },
+    "biosVersion": { "value": "2701", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m9-apex-1301",
+   "vendor": "asus",
+   "board": "MAXIMUS IX APEX",
+   "file": {
+    "name": "MAXIMUS-IX-APEX-ASUS-1301.CAP",
+    "size": 16779264,
+    "sha256": "9a28e60e67cb4d3a9669843f08dd6c2009c4e1db5c9e64bc9545b8b7d9000822"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.12", "how": "hand" },
+    "projectVersion": { "value": "00.30", "how": "hand" },
+    "biosTag": { "value": "A4024", "how": "hand" },
+    "buildDate": { "value": "2018-03-14", "how": "hand" },
+    "biosVersion": { "value": "1301", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m8-impact-3801",
+   "vendor": "asus",
+   "board": "MAXIMUS VIII IMPACT",
+   "file": {
+    "name": "MAXIMUS-VIII-IMPACT-ASUS-3801.CAP",
+    "size": 16779264,
+    "sha256": "4c6cb622d82639f10176fe5cb98a27ff9be275b5bcf66cb9c421d8adb3015444"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.12", "how": "hand" },
+    "projectVersion": { "value": "00.15", "how": "hand" },
+    "biosTag": { "value": "A3329", "how": "hand" },
+    "buildDate": { "value": "2018-03-14", "how": "hand" },
+    "biosVersion": { "value": "3801", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m7-impact-3503",
+   "vendor": "asus",
+   "board": "MAXIMUS VII IMPACT",
+   "file": {
+    "name": "MAXIMUS-VII-IMPACT-ASUS-3503.CAP",
+    "size": 8390656,
+    "sha256": "7e36af84c4383001f4482c5ff3b8871b0a9c38197bdaed1007dbf4905cd57b9c"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "00.11", "how": "hand" },
+    "biosTag": { "value": "A2801", "how": "hand" },
+    "buildDate": { "value": "2018-04-18", "how": "hand" },
+    "biosVersion": { "value": "3503", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-m7-impact-2702",
+   "vendor": "asus",
+   "board": "MAXIMUS VII IMPACT",
+   "file": {
+    "name": "MAXIMUS-VII-IMPACT-ASUS-2702.CAP",
+    "size": 8390656,
+    "sha256": "8821981e6f04805b0489d82bdc475f263fc08ed9186b83bb262a7408c49e5033"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "00.11", "how": "hand" },
+    "biosTag": { "value": "A2801", "how": "hand" },
+    "buildDate": { "value": "2015-04-27", "how": "hand" },
+    "biosVersion": { "value": "2702", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-r6e-4401",
+   "vendor": "asus",
+   "board": "ROG RAMPAGE VI EXTREME",
+   "file": {
+    "name": "ROG-RAMPAGE-VI-EXTREME-ASUS-4401.CAP",
+    "size": 16779264,
+    "sha256": "9a262b66ff5fd84b684ac76a53e553a5c0d5daaa40da2ad6f94b508f8d74a039"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.13", "how": "hand" },
+    "projectVersion": { "value": "00.05", "how": "hand" },
+    "biosTag": { "value": "A4218", "how": "hand" },
+    "buildDate": { "value": "2026-05-26", "how": "hand" },
+    "biosVersion": { "value": "4401", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-r4e-4901",
+   "vendor": "asus",
+   "board": "RAMPAGE IV EXTREME",
+   "file": {
+    "name": "Rampage-IV-Extreme-ASUS-4901.CAP",
+    "size": 8390656,
+    "sha256": "772c44e15c76315de3dc2f772360b643ddffe726ff6d1700d1a021cc0560aef5"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "00.16", "how": "hand" },
+    "biosTag": { "value": "A1933", "how": "hand" },
+    "buildDate": { "value": "2014-05-14", "how": "hand" },
+    "biosVersion": { "value": "4901", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-1", "how": "tool" },
+    "family": { "value": "asus-ezsetup", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-p8z68v-3603",
+   "vendor": "asus",
+   "board": "P8Z68-V",
+   "file": {
+    "name": "P8Z68-V-ASUS-3603.ROM",
+    "size": 8388608,
+    "sha256": "14192344f723c86f92e34254cc25af06803514ff57be21dd2b36ebfead08bd47"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "4.06", "how": "hand" },
+    "projectVersion": { "value": "00.15", "how": "hand" },
+    "biosTag": { "value": "A1889", "how": "hand" },
+    "buildDate": { "value": "2012-11-09", "how": "hand" },
+    "biosVersion": { "value": "3603", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-1", "how": "tool" },
+    "family": { "value": "asus-ezsetup", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-r3e-1502-legacy",
+   "vendor": "asus",
+   "board": "RAMPAGE III EXTREME (AMIBIOS 8, must be rejected)",
+   "file": {
+    "name": "RampageIII-Extreme-ASUS-1502.ROM",
+    "size": 2097152,
+    "sha256": "4abda5fdf32a00592e25711ecfba4ed04c01e431dbfa877305565bce928478b8"
+   },
+   "source": {
+    "url": null,
+    "obtained": "owner"
+   },
+   "expect": {
+    "outcome": "reject",
+    "family": { "value": "amibios8", "how": "hand" }
+   }
+  },
+  {
+   "id": "gb-x870-elite-f13g",
+   "vendor": "gigabyte",
+   "board": "X870 AORUS ELITE WIFI7",
+   "file": {
+    "name": "X870AELITEWIFI7.F13g",
+    "size": 33554432,
+    "sha256": "991c353c66b910a11c4218056d71e8c2a6b9ac06d200986f4fa13abe389f8962"
+   },
+   "source": {
+    "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_x870-a-elite-wifi7_8arpl303_f13g.zip",
+    "obtained": "download",
+    "archiveSha256": "9045b08f62c60a2b1935da95da9e951dabe2bf14c39f33e5c8b1d1244a005ab1",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.41", "how": "hand" },
+    "projectVersion": { "value": "13.07", "how": "hand" },
+    "biosTag": { "value": "8ARPL303", "how": "hand" },
+    "buildDate": { "value": "2026-10-19", "how": "hand" },
+    "biosVersion": { "value": "F13g", "how": "vendor" },
+    "interfaceSet": { "value": "GB-3", "how": "tool" },
+    "family": { "value": "gigabyte-uc2", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "gb-z790-elite-fp",
+   "vendor": "gigabyte",
+   "board": "Z790 AORUS ELITE AX",
+   "file": {
+    "name": "Z790AORUSELITEAX11.FP",
+    "size": 33554432,
+    "sha256": "9251c65971e13cd28b35d8e225b5448b891fa178b9f1b3c557eb7235793adc06"
+   },
+   "source": {
+    "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_z790-aorus-elite-ax_8arpt050_fp.zip",
+    "obtained": "download",
+    "archiveSha256": "9d4329802f8447f0cc0107f3d493daea9d448f1c58d730dce7246291d6e40ee3",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.27", "how": "hand" },
+    "projectVersion": { "value": "94.40", "how": "hand" },
+    "biosTag": { "value": "8ARPT050", "how": "hand" },
+    "buildDate": { "value": "2026-09-29", "how": "hand" },
+    "biosVersion": { "value": "FP", "how": "vendor" },
+    "interfaceSet": { "value": "GB-2", "how": "tool" },
+    "family": { "value": "gigabyte-uc", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "gb-z490-elite-f25a",
+   "vendor": "gigabyte",
+   "board": "Z490 AORUS ELITE",
+   "file": {
+    "name": "Z490AORUSELITE.F25a",
+    "size": 33554432,
+    "sha256": "7ae070165633086a527cf0a9f950e90dc8703f55855b13e4ba3b8c2a38a7f064"
+   },
+   "source": {
+    "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_z490-aorus-elite_8acml007_f25a.zip",
+    "obtained": "download",
+    "archiveSha256": "bdacc929af8e4ad25846b03ac7560f0f7a8c5487e033c8dbdc5afc44e2f9f332",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.17", "how": "hand" },
+    "projectVersion": { "value": "25.01", "how": "hand" },
+    "biosTag": { "value": "8ACML007", "how": "hand" },
+    "buildDate": { "value": "2025-06-11", "how": "hand" },
+    "biosVersion": { "value": "F25a", "how": "vendor" },
+    "interfaceSet": { "value": "GB-2", "how": "tool" },
+    "family": { "value": "gigabyte-classic", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-x870-tomahawk-a94",
+   "vendor": "msi",
+   "board": "MAG X870 TOMAHAWK WIFI",
+   "file": {
+    "name": "E7E51AMSI.1A94",
+    "size": 33554432,
+    "sha256": "82b00d7b5d7e3117c0edd7d4c98f8d75919d11cc24eefbc09a98f15de1b05093"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7E51v1A94.zip",
+    "obtained": "download",
+    "archiveSha256": "5f945a9a91b2b313bfe88a9ec317f9f1719e0cfc250260dba40319f09caa4908"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.41", "how": "hand" },
+    "projectVersion": { "value": "04.01", "how": "hand" },
+    "biosTag": { "value": "1AYGF41", "how": "hand" },
+    "buildDate": { "value": "2026-11-27", "how": "hand" },
+    "biosVersion": { "value": "7E51v1A94", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-3", "how": "tool" },
+    "family": { "value": "msi-clickx", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-z890-tomahawk-ad",
+   "vendor": "msi",
+   "board": "MAG Z890 TOMAHAWK WIFI",
+   "file": {
+    "name": "E7E32IMSI.1AD0",
+    "size": 33554432,
+    "sha256": "db541855c374fc40d1f35c4ab517484ead8af10f43af92cf501b3afa5fb541c3"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7E32v1AD.zip",
+    "obtained": "download",
+    "archiveSha256": "3fd8aa68a75ed8d59462488474cd2b9727635af6c2fb7ceec6664183c1fda0c9",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.32", "how": "hand" },
+    "projectVersion": { "value": "02.01", "how": "hand" },
+    "biosTag": { "value": "9AACA21", "how": "hand" },
+    "buildDate": { "value": "2026-06-30", "how": "hand" },
+    "biosVersion": { "value": "7E32v1AD", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-3", "how": "tool" },
+    "family": { "value": "msi-clickx", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-z790-a-aj",
+   "vendor": "msi",
+   "board": "PRO Z790-A WIFI",
+   "file": {
+    "name": "E7E07IMS.AJ0",
+    "size": 33554432,
+    "sha256": "b0dc65e678742834dfd017fe6a4a0054d6cc3aa869bb36cd72fe64d6fcfef1b9"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7E07vAJ.zip",
+    "obtained": "download",
+    "archiveSha256": "de0b91cd71b7643c16864b1cd94c5ddc90e91a9a4446f8d3431a0ca6d1852e87",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.32", "how": "hand" },
+    "projectVersion": { "value": "00.01", "how": "hand" },
+    "biosTag": { "value": "1AXFE01", "how": "hand" },
+    "buildDate": { "value": "2026-08-21", "how": "hand" },
+    "biosVersion": { "value": "7E07vAJ", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-2", "how": "tool" },
+    "family": { "value": "msi-click5", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-b650-tomahawk-r3",
+   "vendor": "msi",
+   "board": "MAG B650 TOMAHAWK WIFI",
+   "file": {
+    "name": "E7D75AMS.1R3",
+    "size": 33554432,
+    "sha256": "f2700469623a80c9ea4a83bcecf545fefe722e838b148c333516e75eff4a82b4"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7D75v1R3.zip",
+    "obtained": "download",
+    "archiveSha256": "5a7a6733e3b45e897ad3e2ecc3d862d954521e14b4365c86e0f8338647c88ef4",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.41", "how": "hand" },
+    "projectVersion": { "value": "04.01", "how": "hand" },
+    "biosTag": { "value": "1AYGF41", "how": "hand" },
+    "buildDate": { "value": "2026-09-07", "how": "hand" },
+    "biosVersion": { "value": "7D75v1R3", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-2", "how": "tool" },
+    "family": { "value": "msi-click5", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-z490-edge-f1",
+   "vendor": "msi",
+   "board": "MPG Z490 GAMING EDGE WIFI",
+   "file": {
+    "name": "E7C79IMS.1F1",
+    "size": 33554432,
+    "sha256": "9ff754a3347d9df01f51a2569e60e2d9b2e4a54a1cc811a23f6974c7bac2d058"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7C79v1F1.zip",
+    "obtained": "download",
+    "archiveSha256": "87efad33ab978f72bcf205d37218e320241d0659363a77132f895d6164b5e4f7",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.17", "how": "hand" },
+    "projectVersion": { "value": "00.01", "how": "hand" },
+    "biosTag": { "value": "1AWDV01", "how": "hand" },
+    "buildDate": { "value": "2026-04-14", "how": "hand" },
+    "biosVersion": { "value": "7C79v1F1", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-2", "how": "tool" },
+    "family": { "value": "msi-click5", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-b450-tomahawk-max-m5",
+   "vendor": "msi",
+   "board": "B450 TOMAHAWK MAX",
+   "file": {
+    "name": "E7C02AMS.3M5",
+    "size": 33554432,
+    "sha256": "60dcb54b9b376f0f6f41a576a0038890f60da947773efb60df9b9e938e7e6e1b"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7C02v3M5.zip",
+    "obtained": "download",
+    "archiveSha256": "88742c2b2c90242d4e90f1113a1f81d5c437332fb2c965e3656098ce08dc6c34",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.17", "how": "hand" },
+    "projectVersion": { "value": "00.01", "how": "hand" },
+    "biosTag": { "value": "1AVWV01", "how": "hand" },
+    "buildDate": { "value": "2026-08-17", "how": "hand" },
+    "biosVersion": { "value": "7C02v3M5", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-2", "how": "tool" },
+    "family": { "value": "msi-click5", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "msi-b450-tomahawk-jb",
+   "vendor": "msi",
+   "board": "B450 TOMAHAWK",
+   "file": {
+    "name": "E7C02AMS.1JB",
+    "size": 16777216,
+    "sha256": "c366573e25999b0cb5a0469f6bc0b8f5b1836bd3c9c9a4bcc6fe0b572b59fc72"
+   },
+   "source": {
+    "url": "https://download.msi.com/bos_exe/mb/7C02v1JB.zip",
+    "obtained": "download",
+    "archiveSha256": "d4fee361b71f73fb27b3466440e80934d512d96741b009efa75d34554465d035"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.17", "how": "hand" },
+    "projectVersion": { "value": "00.01", "how": "hand" },
+    "biosTag": { "value": "1ATXH01", "how": "hand" },
+    "buildDate": { "value": "2026-08-17", "how": "hand" },
+    "biosVersion": { "value": "7C02v1JB", "how": "vendor" },
+    "interfaceSet": { "value": "MSI-1", "how": "tool" },
+    "family": { "value": "msi-gse", "how": "hand" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asrock-x870e-taichi-470",
+   "vendor": "asrock",
+   "board": "X870E Taichi",
+   "file": {
+    "name": "X870ETC4.70.ROM",
+    "size": 33554432,
+    "sha256": "ebaed27732ceb6c2fbd3414e4eaa17a9233ebf952cd2d54b4461017845acb409"
+   },
+   "source": {
+    "url": "https://download.asrock.com/BIOS/AM5/X870E%20Taichi(4.70)ROM.zip",
+    "obtained": "download",
+    "archiveSha256": "bf93d1f5d3affb0676923d318e2e11067806d8ee293249ae61ac68e4e2ce4a2e"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.41", "how": "hand" },
+    "projectVersion": { "value": "04.14", "how": "hand" },
+    "biosTag": { "value": "A3256414", "how": "hand" },
+    "buildDate": { "value": "2026-11-12", "how": "hand" },
+    "biosVersion": { "value": "4.70", "how": "vendor" },
+    "interfaceSet": { "value": "ASR-1", "how": "tool" },
+    "family": { "value": "asrock-current", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asrock-z890-taichi-340",
+   "vendor": "asrock",
+   "board": "Z890 Taichi",
+   "file": {
+    "name": "Z890-Taichi_3.40.ROM",
+    "size": 33554432,
+    "sha256": "d6b1f6bf8e4bce245c9a5ad69f2086c3fdfb5418b63e32f96fc9d86b5dbd10f4"
+   },
+   "source": {
+    "url": "https://download.asrock.com/BIOS/1851/Z890%20Taichi(3.40)ROM.zip",
+    "obtained": "download",
+    "archiveSha256": "dc55f387299c4cd9138d5526c91ea561318f808d36a3f4b05e1418629be2403e"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.32", "how": "hand" },
+    "projectVersion": { "value": "03.40", "how": "hand" },
+    "biosTag": { "value": "A3271340", "how": "hand" },
+    "buildDate": { "value": "2026-09-17", "how": "hand" },
+    "biosVersion": { "value": "3.40", "how": "vendor" },
+    "interfaceSet": { "value": "ASR-1", "how": "tool" },
+    "family": { "value": "asrock-current", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asrock-z790-prors-1903",
+   "vendor": "asrock",
+   "board": "Z790 Pro RS",
+   "file": {
+    "name": "Z790-Pro-RS_19.03.ROM",
+    "size": 16777216,
+    "sha256": "611651b3b8f447c0614603ede137446407f635acc6983313c614b9d1b18b71ee"
+   },
+   "source": {
+    "url": "https://download.asrock.com/BIOS/1700/Z790%20Pro%20RS(19.03)ROM.zip",
+    "obtained": "download",
+    "archiveSha256": "13633d6c94345a256e89c5bcd68fd05bc5e2aa6cbc49cedc77d8d0a8700ce0a4",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "spi-descriptor"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.27", "how": "hand" },
+    "projectVersion": { "value": "19.03", "how": "hand" },
+    "biosTag": { "value": "A28851903", "how": "hand" },
+    "buildDate": { "value": "2026-06-17", "how": "hand" },
+    "biosVersion": { "value": "19.03", "how": "vendor" },
+    "interfaceSet": { "value": "ASR-1", "how": "tool" },
+    "family": { "value": "asrock-current", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asrock-b650m-prors-460",
+   "vendor": "asrock",
+   "board": "B650M Pro RS",
+   "file": {
+    "name": "B65MPRS4.60.ROM",
+    "size": 33554432,
+    "sha256": "18424c75e4b153ef0c6a959f77f0c3f8aeeffe84aee5fb1bb5f134ffa65b4d31"
+   },
+   "source": {
+    "url": "https://download.asrock.com/BIOS/AM5/B650M%20Pro%20RS(4.60)ROM.zip",
+    "obtained": "download",
+    "archiveSha256": "8af4103f61d1b2a0005de46e062cd33adbf74512f0c13b3a3c11b51a405e1652",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.41", "how": "hand" },
+    "projectVersion": { "value": "04.12", "how": "hand" },
+    "biosTag": { "value": "A3005412", "how": "hand" },
+    "buildDate": { "value": "2026-09-17", "how": "hand" },
+    "biosVersion": { "value": "4.60", "how": "vendor" },
+    "interfaceSet": { "value": "ASR-1", "how": "tool" },
+    "family": { "value": "asrock-current", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-b850i-neo-1804",
+   "vendor": "asus",
+   "board": "TUF GAMING B850I WIFI NEO",
+   "file": {
+    "name": "TUF-GAMING-B850I-WIFI-NEO-ASUS-1804.CAP",
+    "size": 33558528,
+    "sha256": "2b57bd607d2a5675f571ca949a60d8e19fac6bdb05330cbeed6c2aee6135a43e"
+   },
+   "source": {
+    "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B850I-WIFI-NEO-ASUS-1804.ZIP",
+    "obtained": "download",
+    "archiveSha256": "a0b04012cc3aaf636e99f9eb0e29231cf624c33aa4c561463c30fd086ef19293",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.26", "how": "hand" },
+    "projectVersion": { "value": "18.04", "how": "hand" },
+    "biosTag": { "value": "A5766", "how": "hand" },
+    "buildDate": { "value": "2026-09-15", "how": "hand" },
+    "biosVersion": { "value": "1804", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2b", "how": "tool" },
+    "family": { "value": "asus-z890", "how": "tool" },
+    "minLevel": 1
+   }
+  },
+  {
+   "id": "asus-b550-plus-3645",
+   "vendor": "asus",
+   "board": "TUF GAMING B550-PLUS",
+   "file": {
+    "name": "TUF-GAMING-B550-PLUS-ASUS-3645.CAP",
+    "size": 33558528,
+    "sha256": "fd51d79e1d2d989b4f3d1f13e234374a0663826ad99270181ea16b064f62429c"
+   },
+   "source": {
+    "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/TUF-GAMING-B550-PLUS-ASUS-3645.zip",
+    "obtained": "download",
+    "archiveSha256": "4b1e3970047017e5aa3af6ea2b1a6822be393830257afd76ae1f73599cecb089",
+    "hashConfirmedBy": "github.com/lloesche/biosimage testdata/firmware.json"
+   },
+   "expect": {
+    "outcome": "ok",
+    "containers": {
+     "value": [
+      "ami-aptio-capsule",
+      "raw"
+     ],
+     "how": "hand"
+    },
+    "coreVersion": { "value": "5.17", "how": "hand" },
+    "projectVersion": { "value": "36.45", "how": "hand" },
+    "biosTag": { "value": "A5082", "how": "hand" },
+    "buildDate": { "value": "2026-09-10", "how": "hand" },
+    "biosVersion": { "value": "3645", "how": "vendor" },
+    "interfaceSet": { "value": "ASUS-2a", "how": "tool" },
+    "family": { "value": "asus-z97", "how": "tool" },
+    "minLevel": 1
+   }
+  }
+ ]
+}

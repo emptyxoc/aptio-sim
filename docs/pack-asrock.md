@@ -1,0 +1,58 @@
+# ASRock, Advanced Mode (90 series on)
+
+Pack `asrock-advanced` in `packages/interface-packs/src/asrock`, reader in `packages/interface-assets/src/asrock`.
+Boards checked: Z97 OC Formula, Z270 Extreme4, Z790 PRO RS, Z890 Taichi, B650M PRO RS, X870E Taichi. Sizes 1920x1080 and 1024x768.
+
+## What the image holds
+
+- AMITSE has one style table for each screen size. It names pictures by GUID and gives positions and sizes. It is found by its
+  structure. Three arrangements exist: `record` (Z270, Z790, B650M, X870E), `record-890` (two bytes more from 0x38, four from
+  0xde) and `blocks` (Z97).
+- B650M's table is one picture shorter: no word after the logo, and the row icons start 0x10 earlier.
+- Focus colours are constants in the function that draws a submenu row: 14778A / 00FCFF (Z270, Z790, B650M), 434343 / FFFAFA
+  (X870E, Z890), 625109 / FFD000 (Z97).
+- Fonts: two TrueType files in `ACB93808`, 26 and 22 pixels at 1920, 16 and 14 at 1024.
+
+## Codes in the texts
+
+| Code | Meaning |
+|---|---|
+| `ESC {pN#` | go on at column N: N x font size / unit of the style table |
+| `ESC [1;3N;m` | text colour |
+| `{fN#`, `{wN#` | decimals, length limit |
+| `{a1#` | 0 is shown as "Auto" |
+| `{s1#`, `{z1#` | not known |
+
+A help text may start with `ASRGUID:<GUID>#`, the icon of its row. A reading in white gets a dark box up to the end of the bar.
+
+## Not done, or a guess
+
+- Measured on screens in ASRock's manuals, not read from the file: places of Easy Mode, My Favorite and Search from core 5.17 on, title and icon
+  offsets, row spacing.
+- Guessed look: scroll bar (`asrock-scroll-bar-look-not-read`) and windows (`asrock-dialog-look-not-read`).
+- The QR code is only outlined (`asrock-qr-code-not-built`).
+- Easy Mode (F6, `easy.ts`), My Favorite, the language list and the date window are drawn. A board whose file has no Easy Mode pictures says so.
+- Z97 has a ninth menu, "Chipset", without a picture in the table; it is left out of the tabs.
+- Boards without a style table (before the 90 series) have their own pack: [pack-asrock-old.md](pack-asrock-old.md).
+- No comparison with a lossless capture yet; checked by eye only.
+
+## My Favorite and Easy Mode buttons, 26 Dec 2026
+
+The pictures are named by GUID in `BUTTONS` (`profile.ts`), one set for each screen width.
+
+| Design | Boards | Place |
+|---|---|---|
+| hanging | X99, H110M, Z170, Z97 OC Formula | below the tab bar, at its right end |
+| row | Z270, B360, X299 (core up to 5.13) | in a row below the tab bar |
+| measured | later boards | as in the manuals |
+
+Compared by eye with review pictures: X99 Extreme4, Z170 OC Formula, X299 Taichi, Z270 Killer SLI (ocinside.de). On the 400 to 800
+series the places are not proven; pictures of an X670E Taichi Carrara (TechPowerUp) show neither button.
+
+The list of row icons has moved by a few entries on some boards. It is found by its first icon (3D9028BD), up to 6 entries before
+or 3 after the usual place. All ASRock boards here now have the 17 icons.
+
+"Target CPU Speed", "Target CPU Cache Speed" and "Target Memory Speed" stand in the file as 1600MHz and 1333MHz; the driver replaces them, and so
+does the app. Port links under "Storage Configuration" are numbered in the order of the page.
+
+Profile rows ("Load XMP Setting", "Load EXPO Setting") are shown when the simulated modules hold such a profile (`profileRows`, docs/bindings.md).

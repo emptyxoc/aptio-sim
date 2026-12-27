@@ -1,0 +1,26 @@
+node_modules/
+.toolchain/
+third_party/
+dist/
+.vite/
+*.log
+
+# Private working files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+docs/PLAN.md
+docs/status/
+local-paths.json
+.env*
+
+# Vendor property: never commit firmware, extracted artwork or captures
+corpus-local/
+captures-local/
+extracted-local/
+*.[rR][oO][mM]
+*.[cC][aA][pP]
+*.[bB][iI][nN]
+*.[eE][fF][iI]
+*.[zZ][iI][pP]
+*.[fF][0-9]*

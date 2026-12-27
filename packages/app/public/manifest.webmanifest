@@ -1,0 +1,10 @@
+{
+  "name": "aptio-sim",
+  "short_name": "aptio-sim",
+  "description": "Opens an AMI Aptio firmware file and shows that board's setup utility. Files stay on this computer.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#17191b",
+  "theme_color": "#17191b",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

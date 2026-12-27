@@ -1,0 +1,298 @@
+diff --git a/common/addresses.cpp b/common/addresses.cpp
+index fb8c5b2..a3c8a33 100644
+--- a/common/addresses.cpp
++++ b/common/addresses.cpp
+@@ -20,7 +20,6 @@
+ #include <map>
+ #include <set>
+ #include <algorithm>
+-#include <iostream>
+ #include <iterator>
+ #include "formats/amd/amd_psp_directory.h"
+ #include "formats/uefi/uefi_file.h"
+diff --git a/common/databases.cpp b/common/databases.cpp
+index 597ce05..45d1d78 100644
+--- a/common/databases.cpp
++++ b/common/databases.cpp
+@@ -13,7 +13,6 @@
+ #include "databases.h"
+ 
+ #include <cstdio>
+-#include <fstream>
+ #include <map>
+ #include <sstream>
+ #include <string>
+@@ -38,13 +37,10 @@ static std::string readDatabaseFile(const UString & path)
+     return std::string();
+ }
+ #else
+-// The text of a database file
++// There is no file system: the host passes the text itself in place of the path
+ static std::string readDatabaseFile(const UString & path)
+ {
+-    std::ifstream file(path.toLocal8Bit());
+-    std::stringstream text;
+-    text << file.rdbuf();
+-    return text.str();
++    return std::string(path.toLocal8Bit(), (size_t)path.size());
+ }
+ #endif
+ 
+@@ -119,18 +115,9 @@ GuidDatabase guidDatabaseFromTreeRecursive(TreeModel* model, const UModelIndex i
+     return db;
+ }
+ 
+-USTATUS guidDatabaseExportToFile(const UString & outPath, GuidDatabase & db)
++USTATUS guidDatabaseExportToFile(const UString &, GuidDatabase &)
+ {
+-    std::ofstream outputFile(outPath.toLocal8Bit(), std::ios::out | std::ios::trunc);
+-    if (!outputFile)
+-        return U_FILE_OPEN;
+-    for (GuidDatabase::iterator it = db.begin(); it != db.end(); it++) {
+-        std::string guid(guidToUString(it->first, false).toLocal8Bit());
+-        std::string name(it->second.toLocal8Bit());
+-        outputFile << guid << ',' << name << '\n';
+-    }
+-
+-    return U_SUCCESS;
++    return U_FILE_OPEN;
+ }
+ 
+ static const char pemHeader[] = "-----BEGIN PUBLIC KEY-----";
+@@ -249,16 +236,7 @@ UString leakedKeyLookup(const UByteArray & pem)
+     return found == gLeakedKeys.end() ? UString() : found->second;
+ }
+ 
+-USTATUS keyDatabaseExportToFile(const UString & path, const std::vector<std::pair<UString, UByteArray>> & keys)
++USTATUS keyDatabaseExportToFile(const UString &, const std::vector<std::pair<UString, UByteArray>> &)
+ {
+-    std::ofstream file(path.toLocal8Bit(), std::ios::out | std::ios::binary | std::ios::trunc);
+-    if (!file)
+-        return U_FILE_OPEN;
+-    file << "# Public keys, each as a PEM block after a line that says what the key is\n";
+-    for (size_t i = 0; i < keys.size(); i++) {
+-        const std::string description(keys[i].first.toLocal8Bit());
+-        file << '\n' << description << '\n';
+-        file.write(keys[i].second.constData(), keys[i].second.size());
+-    }
+-    return file ? U_SUCCESS : U_FILE_WRITE;
++    return U_FILE_OPEN;
+ }
+diff --git a/common/ffsparser.cpp b/common/ffsparser.cpp
+index 392142a..a2f2a65 100644
+--- a/common/ffsparser.cpp
++++ b/common/ffsparser.cpp
+@@ -18,7 +18,6 @@
+ #include <map>
+ #include <set>
+ #include <algorithm>
+-#include <iostream>
+ #include <iterator>
+ 
+ #include "formats/uefi/uefi_capsule.h"
+@@ -242,19 +241,5 @@ USTATUS FfsParser::performFirstPass(const UByteArray & buffer, UModelIndex & ind
+ 
+ void FfsParser::outputInfo(void)
+ {
+-    // Show ffsParser's messages
+-    const std::vector<Message> messages = getMessages();
+-    for (size_t i = 0; i < messages.size(); i++)
+-        std::cout
+-            << static_cast<const char*>(messageToUString(context.model, messages[i]).toLocal8Bit())
+-            << std::endl;
+-
+-    // Get security info
+-    UString secInfo = getSecurityInfo();
+-    if (!secInfo.isEmpty()) {
+-        std::cout << "---------------------------------------------------------------------------" << std::endl;
+-        std::cout << "Security Info" << std::endl;
+-        std::cout << "---------------------------------------------------------------------------" << std::endl;
+-        std::cout << static_cast<const char*>(secInfo.toLocal8Bit()) << std::endl;
+-    }
++    // No console here
+ }
+diff --git a/common/formats/uefi/uefi_file.cpp b/common/formats/uefi/uefi_file.cpp
+index 0c17da9..94d8dfb 100644
+--- a/common/formats/uefi/uefi_file.cpp
++++ b/common/formats/uefi/uefi_file.cpp
+@@ -19,7 +19,6 @@
+ #include <map>
+ #include <set>
+ #include <algorithm>
+-#include <iostream>
+ #include <iterator>
+ #include "uefi_acpi.h"
+ #include "uefi_pe.h"
+diff --git a/common/formats/uefi/uefi_section.cpp b/common/formats/uefi/uefi_section.cpp
+index 233a3dd..b5e46e1 100644
+--- a/common/formats/uefi/uefi_section.cpp
++++ b/common/formats/uefi/uefi_section.cpp
+@@ -20,7 +20,6 @@
+ #include <map>
+ #include <set>
+ #include <algorithm>
+-#include <iostream>
+ #include <iterator>
+ #include "../../compression/tiano.h"
+ #include "../amd/amd_psp_file.h"
+diff --git a/common/formats/uefi/uefi_volume.cpp b/common/formats/uefi/uefi_volume.cpp
+index eda1ddf..3cc0393 100644
+--- a/common/formats/uefi/uefi_volume.cpp
++++ b/common/formats/uefi/uefi_volume.cpp
+@@ -21,7 +21,6 @@
+ #include <map>
+ #include <set>
+ #include <algorithm>
+-#include <iostream>
+ #include <iterator>
+ #include "../formats.h"
+ #include "../hp/hp_version_block.h"
+diff --git a/common/parsercontext.cpp b/common/parsercontext.cpp
+index 2a9f1b5..56a65c0 100644
+--- a/common/parsercontext.cpp
++++ b/common/parsercontext.cpp
+@@ -13,6 +13,7 @@
+  */
+ 
+ #include "parsercontext.h"
++#include "aptio_hooks.h"
+ 
+ #include <algorithm>
+ 
+@@ -83,6 +84,7 @@ void ParserContext::addControllerKey(const std::string & key, const UModelIndex
+ 
+ bool ParserContext::takeHashingBudget(const UINT64 size)
+ {
++    aptio_tick();
+     if (size > hashingBudget)
+         return false;
+     hashingBudget -= size;
+diff --git a/common/rawarea.cpp b/common/rawarea.cpp
+index dfeca21..071a597 100644
+--- a/common/rawarea.cpp
++++ b/common/rawarea.cpp
+@@ -18,7 +18,6 @@
+ #include <map>
+ #include <set>
+ #include <algorithm>
+-#include <iostream>
+ #include <iterator>
+ #include "formats/uefi/uefi_section.h"
+ #include "formats/uefi/uefi_volume.h"
+diff --git a/common/treemodel.cpp b/common/treemodel.cpp
+index 054f88f..57d497e 100644
+--- a/common/treemodel.cpp
++++ b/common/treemodel.cpp
+@@ -12,6 +12,7 @@
+  */
+ 
+ #include "treemodel.h"
++#include "aptio_hooks.h"
+ #include "records.h"
+ 
+ #include "stack"
+@@ -647,6 +648,7 @@ UModelIndex TreeModel::addItem(const UINT32 offset, const UINT8 type, const UINT
+                                const UByteArray & body, const UByteArray & tail, const ItemFixedState fixed,
+                                const UModelIndex & parent, const UINT8 requestedMode)
+ {
++    aptio_tick();
+     TreeItem* item = 0;
+     TreeItem* parentItem = 0;
+     int parentColumn = 0;
+diff --git a/common/ubytearray.h b/common/ubytearray.h
+index 737c69b..8106f3f 100644
+--- a/common/ubytearray.h
++++ b/common/ubytearray.h
+@@ -73,7 +73,7 @@ public:
+     char at(uint32_t i) const
+     {
+         if (i >= (uint32_t)size())
+-            throw std::out_of_range("UByteArray::at");
++            __builtin_trap();
+         return (*d)[i];
+     }
+     char operator[](uint32_t i) const { return d ? (*d)[i] : '\0'; }
+diff --git a/common/utility.cpp b/common/utility.cpp
+index 6d18725..8d8f027 100644
+--- a/common/utility.cpp
++++ b/common/utility.cpp
+@@ -19,6 +19,7 @@
+ #include "treemodel.h"
+ #include "bytereader.h"
+ #include "utility.h"
++#include "aptio_hooks.h"
+ #include "databases.h"
+ #include "crypto/sha1.h"
+ #include "crypto/sha2.h"
+@@ -358,6 +359,7 @@ USTATUS decompress(const UByteArray & compressedData, const UINT8 compressionTyp
+         return U_BUFFER_TOO_SMALL;
+     }
+ 
++    aptio_tick();
+     // For all but LZMA dictionary size is 0
+     dictionarySize = 0;
+     if (damage)
+@@ -380,6 +382,7 @@ USTATUS decompress(const UByteArray & compressedData, const UINT8 compressionTyp
+                 || header.UnpackedSize > maxDecompressedSize(dataSize))
+                 return U_STANDARD_DECOMPRESSION_FAILED;
+ 
++            aptio_output(header.UnpackedSize);
+             TianoData unpacked;
+             if (!tianoDecompress(compressedData, unpacked, likelyAlgorithm))
+                 return U_STANDARD_DECOMPRESSION_FAILED;
+@@ -416,6 +419,7 @@ USTATUS decompress(const UByteArray & compressedData, const UINT8 compressionTyp
+             if (decompressedSize > maxDecompressedSize(dataSize))
+                 return U_CUSTOMIZED_DECOMPRESSION_FAILED;
+ 
++            aptio_output(decompressedSize);
+             // Allocate memory
+             decompressed = static_cast<UINT8*>(malloc(decompressedSize));
+             if (!decompressed) {
+@@ -458,6 +462,7 @@ USTATUS decompress(const UByteArray & compressedData, const UINT8 compressionTyp
+             if (decompressedSize > maxDecompressedSize(dataSize))
+                 return U_CUSTOMIZED_DECOMPRESSION_FAILED;
+ 
++            aptio_output(decompressedSize);
+             // Allocate memory
+             decompressed = static_cast<UINT8*>(malloc(decompressedSize));
+             if (!decompressed) {
+@@ -761,6 +766,7 @@ USTATUS gzipDecompress(const UByteArray & input, UByteArray & output)
+         ret = inflate(&stream, Z_NO_FLUSH);
+         if ((ret == Z_OK || ret == Z_STREAM_END) && stream.avail_out != sizeof(out))
+             output += UByteArray(reinterpret_cast<char*>(out), sizeof(out) - stream.avail_out);
++        aptio_output((UINT32)(sizeof(out) - stream.avail_out));
+         if ((UINT64)output.size() > maxSize) {
+             output.clear();
+             ret = Z_BUF_ERROR;
+@@ -800,6 +806,7 @@ USTATUS zlibDecompress(const UByteArray & input, UByteArray & output, UINT32* st
+         ret = inflate(&stream, Z_NO_FLUSH);
+         if ((ret == Z_OK || ret == Z_STREAM_END) && stream.avail_out != sizeof(out))
+             output += UByteArray(reinterpret_cast<char*>(out), sizeof(out) - stream.avail_out);
++        aptio_output((UINT32)(sizeof(out) - stream.avail_out));
+         if ((UINT64)output.size() > maxSize) {
+             output.clear();
+             ret = Z_BUF_ERROR;
+@@ -879,6 +886,7 @@ USTATUS cseHuffmanDecompress(const UByteArray & compressed, const UINT32 decompr
+         return U_HUFFMAN_DECOMPRESSION_FAILED;
+ 
+     const CSE_HUFFMAN_TABLES & tables = me11Codes ? me11HuffmanTables : me12HuffmanTables;
++    aptio_output(decompressedSize);
+     const UByteArray packed = compressed.mid(pageCount * (int)sizeof(UINT32));
+     UByteArray unpacked;
+     for (UINT32 i = 0; i < pageCount; i++) {
+@@ -925,6 +933,7 @@ USTATUS brotliDecompress(const UByteArray & input, UByteArray & output)
+             if ((ret == BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT || ret == BROTLI_DECODER_RESULT_SUCCESS)
+                 && avail_out != sizeof(out))
+                 output += UByteArray(reinterpret_cast<char*>(out), (UINT32)(sizeof(out) - avail_out));
++            aptio_output((UINT32)(sizeof(out) - avail_out));
+             if ((UINT64)output.size() > maxSize) {
+                 output.clear();
+                 ret = BROTLI_DECODER_RESULT_ERROR;
+@@ -973,6 +982,7 @@ USTATUS xzDecompress(const UByteArray & input, UByteArray & output)
+         buffer.out_size = sizeof(out);
+         result = xz_dec_run(decoder, &buffer);
+         output += UByteArray(reinterpret_cast<const char*>(out), (UINT32)buffer.out_pos);
++        aptio_output((UINT32)buffer.out_pos);
+         if ((UINT64)output.size() > maxSize)
+             result = XZ_MEMLIMIT_ERROR;
+     }

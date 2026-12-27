@@ -1,0 +1,566 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 68421e3..f18dd84 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -109,12 +109,6 @@ dependencies = [
+  "version_check 0.1.5",
+ ]
+ 
+-[[package]]
+-name = "pin-project-lite"
+-version = "0.2.17"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+-
+ [[package]]
+ name = "proc-macro2"
+ version = "1.0.106"
+@@ -154,7 +148,6 @@ dependencies = [
+  "bytes",
+  "hex",
+  "sha2",
+- "tokio",
+ ]
+ 
+ [[package]]
+@@ -168,16 +161,6 @@ dependencies = [
+  "unicode-ident",
+ ]
+ 
+-[[package]]
+-name = "tokio"
+-version = "1.50.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "27ad5e34374e03cfffefc301becb44e9dc3c17584f414349ebe29ed26661822d"
+-dependencies = [
+- "bytes",
+- "pin-project-lite",
+-]
+-
+ [[package]]
+ name = "typenum"
+ version = "1.19.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index c1d3b33..a00e966 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -2,7 +2,19 @@
+ name = "ifrextractor"
+ version = "1.6.1"
+ edition = "2015"
++autobins = false
++
++[lib]
++name = "ifrextractor"
++path = "src/main.rs"
++crate-type = ["cdylib"]
+ 
+ [dependencies]
+ nom = "4.2.3"
+-sha256 = "1.6.0"
++sha256 = { version = "1.6.0", default-features = false }
++
++[profile.release]
++opt-level = "s"
++lto = true
++codegen-units = 1
++panic = "abort"
+diff --git a/src/main.rs b/src/main.rs
+index 480b5c3..984a241 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -3,22 +3,15 @@
+ extern crate nom;
+ pub mod framework_parser;
+ pub mod uefi_parser;
++mod api;
+ 
+ // Main
+ use std::collections::HashMap;
+-use std::env;
+-use std::ffi::OsStr;
+-use std::ffi::OsString;
+-use std::fs::File;
+-use std::fs::OpenOptions;
+-use std::io::prelude::*;
+ use std::io::Write;
+-use std::path::Path;
+ use std::str;
+ 
+ // SHA256
+ extern crate sha256;
+-use sha256::digest;
+ 
+ struct StringPackage {
+     offset: usize,
+@@ -46,6 +39,7 @@ fn uefi_find_string_and_form_packages(data: &[u8]) -> (Vec<StringPackage>, Vec<F
+     // Search for all string packages in the input file
+     let mut i = 0;
+     while i < data.len() {
++        api::tick();
+         if let Ok((_, candidate)) = uefi_parser::hii_string_package_candidate(&data[i..]) {
+             if let Ok((_, package)) = uefi_parser::hii_package(candidate) {
+                 if let Ok((_, string_package)) = uefi_parser::hii_string_package(package.Data.unwrap())
+@@ -196,6 +190,7 @@ fn uefi_find_string_and_form_packages(data: &[u8]) -> (Vec<StringPackage>, Vec<F
+     let mut forms = Vec::new();
+     i = 0;
+     while i < data.len() {
++        api::tick();
+         if let Ok((_, candidate)) = uefi_parser::hii_form_package_candidate(&data[i..]) {
+             if let Ok((_, package)) = uefi_parser::hii_package(candidate) {
+                 // Parse form package and obtain StringIds
+@@ -702,19 +697,16 @@ fn uefi_find_string_and_form_packages(data: &[u8]) -> (Vec<StringPackage>, Vec<F
+ }
+ 
+ fn uefi_ifr_extract(
+-    path: &OsStr,
+     data: &[u8],
+     form_package: &FormPackage,
+-    form_package_index: usize,
+     string_package: &StringPackage,
+-    string_package_index: usize,
+     verbose_mode: bool,
+-) {
++) -> Vec<u8> {
+     let mut text = Vec::new();
+     let strings_map = &string_package.string_id_map;
+ 
+     // Add version number and extraction mode
+-    writeln!(&mut text, "Program version: {}, Extraction mode: UEFI, SHA256: {}", VERSION.unwrap_or("0.0.0"), digest(data)).unwrap();
++    writeln!(&mut text, "Program version: {}, Extraction mode: UEFI, SHA256: {}", VERSION.unwrap_or("0.0.0"), api::digest_once(data)).unwrap();
+ 
+     if let Ok((_, candidate)) =
+         uefi_parser::hii_form_package_candidate(&data[form_package.offset..])
+@@ -2067,25 +2059,7 @@ fn uefi_ifr_extract(
+         }
+     }
+ 
+-    // Write the result
+-    let mut file_path = OsString::new();
+-    file_path.push(path);
+-    file_path.push(".");
+-    file_path.push(form_package_index.to_string());
+-    file_path.push(".");
+-    file_path.push(string_package_index.to_string());
+-    file_path.push(".");
+-    file_path.push(string_package.language.clone());
+-    file_path.push(".uefi.ifr.txt");
+-    let mut output_file = OpenOptions::new()
+-        .write(true)
+-        .truncate(true)
+-        .create(true)
+-        .open(&file_path)
+-        .unwrap_or_else(|_| panic!("Can't create output file {:?}", &file_path));
+-    output_file
+-        .write_all(&text)
+-        .unwrap_or_else(|_| panic!("{}", "Can't write to output file {file_path:?}"));
++    text
+ }
+ 
+ //
+@@ -2097,6 +2071,7 @@ fn framework_find_string_and_form_packages(data: &[u8]) -> (Vec<StringPackage>,
+     // Search for all string packages in the input file
+     let mut i = 0;
+     while i < data.len() {
++        api::tick();
+         if let Ok((_, candidate)) = framework_parser::hii_string_package_candidate(&data[i..]) {
+             if let Ok((_, package)) = framework_parser::hii_package(candidate) {
+                 if let Ok((_, string_package)) =
+@@ -2142,6 +2117,7 @@ fn framework_find_string_and_form_packages(data: &[u8]) -> (Vec<StringPackage>,
+     let mut forms = Vec::new();
+     i = 0;
+     while i < data.len() {
++        api::tick();
+         if let Ok((_, candidate)) = framework_parser::hii_form_package_candidate(&data[i..]) {
+             if let Ok((_, package)) = framework_parser::hii_package(candidate) {
+                 // Parse form package and obtain StringIds
+@@ -2388,19 +2364,16 @@ fn framework_find_string_and_form_packages(data: &[u8]) -> (Vec<StringPackage>,
+ }
+ 
+ fn framework_ifr_extract(
+-    path: &OsStr,
+     data: &[u8],
+     form_package: &FormPackage,
+-    form_package_index: usize,
+     string_package: &StringPackage,
+-    string_package_index: usize,
+     verbose_mode: bool,
+-) {
++) -> Vec<u8> {
+     let mut text = Vec::new();
+     let strings_map = &string_package.string_id_map;
+ 
+     // Add version number and extraction mode
+-    writeln!(&mut text, "Program version: {}, Extraction mode: Framework, SHA256: {}", VERSION.unwrap_or("0.0.0"), digest(data)).unwrap();
++    writeln!(&mut text, "Program version: {}, Extraction mode: Framework, SHA256: {}", VERSION.unwrap_or("0.0.0"), api::digest_once(data)).unwrap();
+ 
+     if let Ok((_, candidate)) =
+         framework_parser::hii_form_package_candidate(&data[form_package.offset..])
+@@ -3106,366 +3079,5 @@ fn framework_ifr_extract(
+         }
+     }
+ 
+-    // Write the result
+-    let mut file_path = OsString::new();
+-    file_path.push(path);
+-    file_path.push(".");
+-    file_path.push(form_package_index.to_string());
+-    file_path.push(".");
+-    file_path.push(string_package_index.to_string());
+-    file_path.push(".");
+-    file_path.push(string_package.language.clone());
+-    file_path.push(".framework.ifr.txt");
+-    let mut output_file = OpenOptions::new()
+-        .write(true)
+-        .truncate(true)
+-        .create(true)
+-        .open(&file_path)
+-        .unwrap_or_else(|_| panic!("Can't create output file {:?}", &file_path));
+-    output_file
+-        .write_all(&text)
+-        .unwrap_or_else(|_| panic!("{}", "Can't write to output file {file_path:?}"));
+-}
+-
+-fn main() {
+-    // Obtain program arguments
+-    let mut args = std::env::args_os();
+-
+-    // Check if we have none
+-    if args.len() <= 1 {
+-        println!("
+-IFRExtractor RS v{} - extracts HII string and form packages in UEFI Internal Form Representation (IFR) from a binary file into human-readable text
+-Usage: ifrextractor file.bin list - list all string and form packages in the input file
+-       ifrextractor file.bin single <form_package_number> <string_package_number> - extract a given form package using a given string package (use list command to obtain the package numbers)
+-       ifrextractor file.bin lang <language> - extract all form packages using all string packages in a given language      
+-       ifrextractor file.bin all - extract all form package using all string packages
+-       ifrextractor file.bin verbose - extract all form packages using string packages in English, add raw bytes to all opcodes
+-       ifrextractor file.bin - default extraction mode (only try string packages in English)", 
+-        VERSION.unwrap_or("0.0.0"));
+-        std::process::exit(1);
+-    }
+-
+-    // The only mandatory argument is a path to input file
+-    let arg = args.nth(1).expect("Failed to obtain file path");
+-    let path = Path::new(&arg);
+-
+-    // Open input file
+-    let mut file = File::open(path).expect("Can't open input file");
+-
+-    // Read the whole file as binary data
+-    let mut data = Vec::new();
+-    file.read_to_end(&mut data).expect("Can't read input file");
+-
+-    // Find all string and form packages in UEFI HII format
+-    let (uefi_strings, uefi_forms) = uefi_find_string_and_form_packages(&data);
+-
+-    // Find all string and form packages in Framework HII format
+-    let (framework_strings, framework_forms) = framework_find_string_and_form_packages(&data);
+-
+-    // Exit early if nothing is found
+-    if uefi_strings.is_empty() && uefi_forms.is_empty() && framework_strings.is_empty() && framework_forms.is_empty() {
+-        println!("No IFR data found");
+-        std::process::exit(2);
+-    }
+-
+-    // Parse the other arguments
+-    let collected_args: Vec<String> = env::args().collect();
+-    let mut found = false;
+-    if collected_args.len() == 2 {
+-        // Extract all form packages using all string packages with english language
+-        if !uefi_strings.is_empty() && !uefi_forms.is_empty() {
+-            println!("Extracting all UEFI HII form packages using en-US UEFI HII string packages");
+-            for (form_num, form) in uefi_forms.iter().enumerate() {
+-                for (string_num, string) in uefi_strings.iter().enumerate() {
+-                    if string.language == "en-US" {
+-                        found = true;
+-                        uefi_ifr_extract(
+-                            path.as_os_str(),
+-                            &data,
+-                            form,
+-                            form_num,
+-                            string,
+-                            string_num,
+-                            false
+-                        );
+-                    }
+-                }
+-            }
+-            if !found {
+-                println!("No en-US UEFI HII string packages found");
+-            }
+-        } 
+-        if !framework_strings.is_empty() && !framework_forms.is_empty()  {
+-            println!("Extracting all Framework HII form packages using eng Framework HII string packages");
+-            for (form_num, form) in framework_forms.iter().enumerate() {
+-                for (string_num, string) in framework_strings.iter().enumerate() {
+-                    if string.language == "eng" {
+-                        found = true;
+-                        framework_ifr_extract(
+-                            path.as_os_str(),
+-                            &data,
+-                            form,
+-                            form_num,
+-                            string,
+-                            string_num,
+-                            false
+-                        );
+-                    }
+-                }
+-            }
+-            if !found {
+-                println!("No eng Framework HII string packages found");
+-            }
+-        }
+-        if !found {
+-            println!("Not enough IFR data found to complete extraction");
+-            std::process::exit(3);
+-        }
+-    } else if collected_args.len() == 3 && collected_args[2] == "verbose" {
+-        // Extract all form packages using all string packages with english language in verbose mode
+-        if !uefi_strings.is_empty() && !uefi_forms.is_empty() {
+-            println!("Extracting all UEFI HII form packages using en-US UEFI HII string packages in verbose mode");
+-            for (form_num, form) in uefi_forms.iter().enumerate() {
+-                for (string_num, string) in uefi_strings.iter().enumerate() {
+-                    if string.language == "en-US" {
+-                        found = true;
+-                        uefi_ifr_extract(
+-                            path.as_os_str(),
+-                            &data,
+-                            form,
+-                            form_num,
+-                            string,
+-                            string_num,
+-                            true
+-                        );
+-                    }
+-                }
+-            }
+-            if !found {
+-                println!("No en-US UEFI HII string packages found");
+-            }
+-        }  
+-        if !framework_strings.is_empty() && !framework_forms.is_empty() {
+-            println!("Extracting all Framework HII form packages using eng Framework HII string packages in vebose mode");
+-            for (form_num, form) in framework_forms.iter().enumerate() {
+-                for (string_num, string) in framework_strings.iter().enumerate() {
+-                    if string.language == "eng" {
+-                        found = true;
+-                        framework_ifr_extract(
+-                            path.as_os_str(),
+-                            &data,
+-                            form,
+-                            form_num,
+-                            string,
+-                            string_num,
+-                            true
+-                        );
+-                    }
+-                }
+-            }
+-            if !found {
+-                println!("No eng Framework HII string packages found");
+-            }
+-        }
+-        if !found {
+-            println!("Not enough IFR data found to complete extraction");
+-            std::process::exit(3);
+-        }
+-    } else if collected_args.len() == 3 && collected_args[2] == "list" {
+-        if !uefi_forms.is_empty() {
+-            println!("UEFI HII form packages:");
+-            for (form_num, form) in uefi_forms.iter().enumerate() {
+-                println!("Index: {}, Offset: 0x{:X}, Length: 0x{:X}, Used strings: {}, Min StringId: 0x{:X}, Max StringId: 0x{:X}",
+-                        form_num, form.offset, form.length, form.used_strings, form.min_string_id, form.max_string_id);
+-            }
+-        } else {
+-            println!("UEFI HII form packages: none");
+-        }
+-
+-        if !uefi_strings.is_empty() {
+-            println!("UEFI HII string packages:");
+-            for (string_num, string) in uefi_strings.iter().enumerate() {
+-                println!(
+-                    "Index: {}, Offset: 0x{:X}, Length: 0x{:X}, Language: {}, Total strings: {}",
+-                    string_num,
+-                    string.offset,
+-                    string.length,
+-                    string.language,
+-                    string.string_id_map.len()
+-                );
+-            }
+-        } else {
+-            println!("UEFI HII string packages: none");
+-        }
+-
+-        if !framework_forms.is_empty() {
+-            println!("Framework HII form packages:");
+-            for (form_num, form) in framework_forms.iter().enumerate() {
+-                println!("Index: {}, Offset: 0x{:X}, Length: 0x{:X}, Used strings: {}, Min StringId: 0x{:X}, Max StringId: 0x{:X}",
+-                        form_num, form.offset, form.length, form.used_strings, form.min_string_id, form.max_string_id);
+-            }
+-        } else {
+-            println!("Framework HII form packages: none");
+-        }
+-
+-        if !framework_strings.is_empty() {
+-            println!("Framework HII string packages:");
+-            for (string_num, string) in framework_strings.iter().enumerate() {
+-                println!(
+-                    "Index: {}, Offset: 0x{:X}, Length: 0x{:X}, Language: {}, Total strings: {}",
+-                    string_num,
+-                    string.offset,
+-                    string.length,
+-                    string.language,
+-                    string.string_id_map.len()
+-                );
+-            }
+-        } else {
+-            println!("Framework HII string packages: none");
+-        }
+-    } else if collected_args.len() == 3 && collected_args[2] == "all" {
+-        if !uefi_strings.is_empty() && !uefi_forms.is_empty() {
+-            println!("Extracting all UEFI HII form packages using all UEFI HII string packages");
+-            for (form_num, form) in uefi_forms.iter().enumerate() {
+-                for (string_num, string) in uefi_strings.iter().enumerate() {
+-                    found = true;
+-                    uefi_ifr_extract(path.as_os_str(), &data, form, form_num, string, string_num, false);
+-                }
+-            }
+-        } 
+-        if !framework_strings.is_empty() && !framework_forms.is_empty() {
+-            println!("Extracting all Framework HII form packages using all Framework HII string packages");
+-            for (form_num, form) in framework_forms.iter().enumerate() {
+-                for (string_num, string) in framework_strings.iter().enumerate() {
+-                    found = true;
+-                    framework_ifr_extract(
+-                        path.as_os_str(),
+-                        &data,
+-                        form,
+-                        form_num,
+-                        string,
+-                        string_num,
+-                        false
+-                    );
+-                }
+-            }
+-        }
+-        if !found {
+-            println!("Not enough IFR data found to complete extraction");
+-            std::process::exit(3);
+-        }
+-    } else if collected_args.len() == 4 && collected_args[2] == "lang" {
+-        // Extract all form packages using all string packages in a given language
+-        if !uefi_strings.is_empty() && !uefi_forms.is_empty() {
+-            println!("Extracting all UEFI HII form packages using {} string packages", collected_args[3]);
+-            for (form_num, form) in uefi_forms.iter().enumerate() {
+-                for (string_num, string) in uefi_strings.iter().enumerate() {
+-                    if string.language == collected_args[3] {
+-                        found = true;
+-                        uefi_ifr_extract(
+-                            path.as_os_str(),
+-                            &data,
+-                            form,
+-                            form_num,
+-                            string,
+-                            string_num,
+-                            false
+-                        );
+-                    }
+-                }
+-            }
+-            if !found {
+-                println!("No {} UEFI HII string packages found", collected_args[3]);
+-            }
+-        } 
+-        if !framework_strings.is_empty() && !framework_forms.is_empty() {
+-            println!("Extracting all Framework HII form packages using {} Framework HII string packages", collected_args[3]);
+-            for (form_num, form) in framework_forms.iter().enumerate() {
+-                for (string_num, string) in framework_strings.iter().enumerate() {
+-                    if string.language == collected_args[3] {
+-                        found = true;
+-                        framework_ifr_extract(
+-                            path.as_os_str(),
+-                            &data,
+-                            form,
+-                            form_num,
+-                            string,
+-                            string_num,
+-                            false
+-                        );
+-                    }
+-                }
+-            }
+-            if !found {
+-                println!("No {} Framework HII string packages found", collected_args[3]);
+-            }
+-        }
+-        if !found {
+-            println!("Not enough IFR data found to complete extraction");
+-            std::process::exit(3);
+-        }
+-    } else if collected_args.len() == 5 && collected_args[2] == "single" {
+-        if !uefi_strings.is_empty() && !uefi_forms.is_empty() {
+-            // Extract the exact single combination
+-            let form_package_num: usize = collected_args[3]
+-                .parse()
+-                .expect("Can't parse form_package_number argument as a number");
+-            if form_package_num > uefi_forms.len() - 1 {
+-                println!("Provided form_package_number argument {} is out of range [0..{}]", form_package_num, uefi_forms.len() - 1);
+-                std::process::exit(4);
+-            }
+-            let string_package_num: usize = collected_args[4]
+-                .parse()
+-                .expect("Can't parse string_package_number argument as a number");
+-            if string_package_num > uefi_strings.len() - 1 {
+-                println!("Provided string_package_number argument {} is out of range [0..{}]", string_package_num, uefi_strings.len() - 1);
+-                std::process::exit(4);
+-            }
+-            println!("Extracting UEFI HII form package #{form_package_num} using UEFI HII string package #{string_package_num}");
+-            uefi_ifr_extract(
+-                path.as_os_str(),
+-                &data,
+-                &uefi_forms[form_package_num],
+-                form_package_num,
+-                &uefi_strings[string_package_num],
+-                string_package_num,
+-                false
+-            );
+-            found = true;
+-        } 
+-        if !framework_strings.is_empty() && !framework_forms.is_empty() {
+-            let form_package_num: usize = collected_args[3]
+-                .parse()
+-                .expect("Can't parse form_package_number argument as a number");
+-            if form_package_num > framework_forms.len() - 1 {
+-                println!("Provided form_package_number argument {} is out of range [0..{}]", form_package_num, uefi_forms.len() - 1);
+-                std::process::exit(4);
+-            }
+-            let string_package_num: usize = collected_args[4]
+-                .parse()
+-                .expect("Can't parse string_package_number argument as a number");
+-            if string_package_num > framework_strings.len() - 1 {
+-                println!("Provided string_package_number argument {} is out of range [0..{}]", string_package_num, uefi_strings.len() - 1);
+-                std::process::exit(4);
+-            }
+-            println!("Extracting Framework HII form package #{form_package_num} using Framework HII string package #{string_package_num}");
+-            framework_ifr_extract(
+-                path.as_os_str(),
+-                &data,
+-                &framework_forms[form_package_num],
+-                form_package_num,
+-                &framework_strings[string_package_num],
+-                string_package_num,
+-                false
+-            );
+-            found = true;
+-        }
+-        if !found {
+-            println!("Not enough IFR data found to complete extraction");
+-            std::process::exit(3);
+-        }
+-    } else {
+-        println!("Invalid arguments");
+-        std::process::exit(4);
+-    }
++    text
+ }
