@@ -1,6 +1,8 @@
 import type { Expr, FirmwareModel, HardwareState, Question, SetupSession, Variant } from '@aptio/contracts';
 import type { SimulatedBoard } from '@aptio/hardware-sim';
 import { findAodBytes } from './aod-amd.ts';
+import { findAsrockBytes } from './asrock-amd.ts';
+import { findGigabyteBytes } from './gigabyte-amd.ts';
 import { findDetectedBytes, findPermissionBytes } from './asus-amd.ts';
 import { findMsiBytes } from './msi-amd.ts';
 import { asusLines } from './asus-lines.ts';
@@ -21,8 +23,15 @@ interface Named {
   value: (state: HardwareState, variantId: string | null) => number | null;
 }
 
-/** AMD CBS menu by setup variant, the same variable on all seven AM5 images. AM4 images link no CBS menu this way. */
+/** The processor type of AMI's AMD setup code. AM5: the menu of AMD CBS, by setup variant (the same on all AM5 images seen). */
 const CBS: Record<string, number> = { 'cpu-rpl': 2, 'cpu-phx': 3, 'cpu-stxkrk': 4 };
+/**
+ * The same byte by processor, for images without such variants. AM4 is inferred from the rows, which agree on all 17
+ * images: 0 has the pages of the old chipset inside Bristol Ridge, 1 and 8 have no graphics, 8 has the second SATA
+ * controller and CCD Control, 9 has graphics and full PCIe lanes, 2 to 5 graphics and fewer lanes. The split of 2 to 4 is a guess.
+ */
+const AMD_TYPES: Record<string, number> = { '660F': 0, '800F': 1, '810F': 2, '820F': 3, '870F': 8, A20F: 8, '860F': 9, A50F: 9, A60F: 2, B40F: 2, A70F: 3 };
+const amdType = (cpuid: string): number | null => (/^810F[89]/i.test(cpuid) ? 4 : AMD_TYPES[cpuid.slice(0, 4).toUpperCase()] ?? null);
 
 const familyKey = (s: string): string => s.replace(/\([^)]*\)/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 /** The one setup variant that names the processor's family, or null. "Kaby Lake / Coffee Lake" names two. */
@@ -35,7 +44,7 @@ const board = (s: HardwareState): SimulatedBoard => s.board;
 const serial = (n: number) => (s: HardwareState): number | null => { const have = board(s).serialPorts; return have === undefined ? null : have >= n ? 1 : 0; };
 
 const NAMED: readonly Named[] = [
-  { store: 'AmiAmdSbSuppressIfSetupData', offset: 0, value: (_, variant) => CBS[variant ?? ''] ?? null },
+  { store: 'AmiAmdSbSuppressIfSetupData', offset: 0, value: (s, variant) => CBS[variant ?? ''] ?? amdType(s.cpu.cpuid) },
   // Seen in the conditions of the MB10-DS1: serial port pages and USB hand-off rows.
   { store: 'PNP0501_0_VV', offset: 0, value: serial(1) },
   { store: 'PNP0501_1_VV', offset: 0, value: serial(2) },
@@ -144,7 +153,7 @@ function abilities(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'var
         if (!place) return;
         const byte = found.get(at(place)) ?? { place, prompts: [], count: null, other: false };
         found.set(at(place), byte);
-        if (op.op === 'eqIdVal' && op.value === 0) { byte.prompts.push(prompt); return; }
+        if (op.op === 'eqIdVal' && op.value === 0 && expr[i + 1]?.op !== 'not') { byte.prompts.push(prompt); return; }
         if (op.op !== 'questionRef1') { byte.other = true; return; }
         // Comparisons that only lock a row leave the ability as it is.
         if (!item.visibility.suppressIf.includes(expr)) return;
@@ -227,7 +236,7 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
   const alternatives = findAlternatives(model);
   const module = asusLines(model).module;
   const families = findFamilyBytes(model);
-  const detected = [...findDetectedBytes(model), ...findPermissionBytes(model), ...findMsiBytes(model), ...findAodBytes(model)];
+  const detected = [...findDetectedBytes(model), ...findPermissionBytes(model), ...findMsiBytes(model), ...findAodBytes(model), ...findGigabyteBytes(model), ...findAsrockBytes(model)];
   return (state, variantId = null) => {
     const out: MachineByte[] = [];
     // First, so that the bytes below, which are better known, win.

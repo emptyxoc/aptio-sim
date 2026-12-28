@@ -74,6 +74,9 @@ describe('rows of the pages "AMD Overclocking"', () => {
 
   it('are all there on AM5 desktop processors, fewer on the ones with large graphics', () => {
     const b = findAodBytes({ varStores: [{ id: 'x/1', kind: 'efi', name: 'AodSetupRpl', guid: '', size: 16 }] });
-    expect(b.map((x) => [x.offset, x.value(cpu('B40F40')), x.value(cpu('A70F52'))])).toEqual([[3, 1, 1], [4, 1, 1], [7, 1, 1], [8, 1, 1], [9, 1, 0], [10, 1, 0], [11, 1, 0]]);
+    expect(b.map((x) => [x.offset, x.value(cpu('B40F40')), x.value(cpu('A70F52'))])).toEqual([[2, 3, 1], [3, 1, 1], [4, 1, 1], [5, 1, 1], [6, 1, 1], [7, 1, 1], [8, 1, 1], [9, 1, 0], [10, 1, 0], [11, 1, 0], [13, 0, 0]]);
+    const at = (offset: number, s: HardwareState) => b.find((x) => x.offset === offset)!.value(s);
+    expect([at(3, cpu('A60F12', 'AMD Ryzen 7 7800X3D 8-Core Processor')), at(3, cpu('B40F40', 'AMD Ryzen 7 9800X3D 8-Core Processor'))]).toEqual([0, 1]);
+    expect([at(2, cpu('A70F52', 'AMD Ryzen 7 8700F')), at(7, cpu('A70F52', 'AMD Ryzen 7 8700F')), at(13, cpu('A70F52', 'AMD Ryzen 7 8700F'))]).toEqual([9, 0, 1]);
   });
 });

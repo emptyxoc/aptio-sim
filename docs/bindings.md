@@ -63,7 +63,7 @@ The same search works on other boards, at a different offset on almost every one
 
 | Variable | Value |
 |---|---|
-| `AmiAmdSbSuppressIfSetupData`+0 | AM5 menu: 2 `cpu-rpl`, 3 `cpu-phx`, 4 `cpu-stxkrk`; follows `session.variantId` |
+| `AmiAmdSbSuppressIfSetupData`+0 | Processor type. AM5: 2 `cpu-rpl`, 3 `cpu-phx`, 4 `cpu-stxkrk`; follows `session.variantId`, else the CPUID. AM4 (inferred, the rows of all images that use it agree): 0 Bristol Ridge, 1 Zen and Zen+, 2 to 4 their models with graphics (the split is a guess), 8 Zen 2 and 3, 9 Renoir and Cezanne |
 | memory profile switches | found from the conditions, see above |
 | `PNP0501_0_VV`+0, `PNP0501_1_VV`+0, `SerialPortsEnabledVar`+0/+1 | serial ports, only when the board's count is known |
 | `UsbControllerNum`+2/+3 | EHCI and XHCI count, only when known |
@@ -108,7 +108,15 @@ The lines below A-XMP and EXPO ("Profile1: DDR4 3600MHz 16-19-19-39", "Profile2:
 
 ### AMD Overclocking
 
-`aod-amd.ts` sets the bytes that show the rows. On AM4 they come from the driver's table (`model.driverFlags`, see [ami-data-format.md](ami-data-format.md)) and the CPUID. "ECO Mode" has two settings, one for processors up to 65 W and one for those above. On AM5 the driver copies a list of unlocked functions from the processor into bytes +3 to +11 of `AodSetup*`. Inferred: desktop processors have all of them.
+`aod-amd.ts` sets the bytes that show the rows. On AM4 they come from the driver's table (`model.driverFlags`, see [ami-data-format.md](ami-data-format.md)) and the CPUID. "ECO Mode" has two settings, one for processors up to 65 W and one for those above. On AM5 the driver `AodDxe` fills the first bytes of `AodSetup*`; their meaning is in its debug texts:
+
+- +2 processor type: 1 Raphael, 3 Granite Ridge, 2 and 4 their mobile versions. For Phoenix 1, and 9 without graphics (inferred).
+- +3 to +11 the functions the processor allows: ratio, PBO basic, PBO advanced, PBO "nitro", graphics, memory and fabric, other, fewer cores, extreme cold. Inferred: desktop processors allow all, but the ratio of the 7000X3D is locked.
+- +13 is 1 without graphics.
+
+The AM5 page "ECO Mode" holds only its title in the file. The driver adds one setting: "Auto", then 65 W and 105 W as far as the processor's rating is above them. `createEcoPage` does the same with the texts of the file. That the 9600X and 9700X also get 105 W is inferred. With a 65 W Ryzen 7000 the page stays empty, as the driver adds nothing.
+
+ASRock AM5: `asrock-amd.ts` finds the bytes of `AOD_SETUP` by the rows of "OC Tweaker" they hide: processor type (0 Raphael, 1 and 2 Phoenix, 3 Granite Ridge), one CCD, graphics, locked ratio. All inferred; compared with a review picture of the X870E Taichi.
 
 ## Settings that change the hardware
 
@@ -136,8 +144,9 @@ Drivers fill `ProcMitAttrib` or `HswMitAttrib` and `MemMitAttrib` before setup o
 - A byte compared with the number in "Turbo Ratio (4-Core Active)" is the number of cores; E-core ratios get 8 groups, C-states 10 (plausible).
 - X.M.P. on DDR3 and DDR4 boards: 0 without a profile, 2 for one, 4 for two.
 - Rows named "GFX ..." are hidden for AM4 processors without graphics.
-- Bytes with other comparisons stay 0, for example those of CPU generations.
-Checked: frequency page of the SOC Force against a review picture of a Z97X-SOC, row by row (test in `old-boards.test.ts`).
+- On AMD boards `gigabyte-amd.ts` reads more bytes of `ProcMitAttrib` from the rows they hide: the processor type (AM4 as in MSI's driver; AM5: 1 Raphael, 2 and 3 Phoenix, 4 Granite Ridge), which CCDs exist, one core complex for each CCD, and the locked ratio of the first X3D processors. The setup copies them from another driver, whose code was not followed, so all are inferred.
+- Bytes with other comparisons stay 0, for example those of Intel generations.
+Checked: frequency page of the SOC Force against a review picture of a Z97X-SOC, row by row (test in `old-boards.test.ts`). Tweaker and its pages were also compared with review pictures: B550 AORUS Pro (file of the Pro AX) and X670E AORUS Master. The CPU and memory rows agree, apart from differences between BIOS versions.
 
 ## One setting several times: alternatives for other processors
 

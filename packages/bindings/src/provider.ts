@@ -11,6 +11,7 @@ import { msiProfileLines } from './msi-amd.ts';
 import { createNumberEntries } from './numbers.ts';
 import { compileRules, fillGroups } from './match.ts';
 import type { CompiledRule, RuleProblem } from './match.ts';
+import { createEcoPage } from './aod-amd.ts';
 import { fillPlaceholders } from './placeholders.ts';
 import { cleanText, createRowIndex, englishTable } from './rows.ts';
 import type { RowIndex, RowInfo } from './rows.ts';
@@ -64,6 +65,7 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
   const plans = new Map<string, Hit[]>();
   const listeners = new Set<() => void>();
   const boot = createBootList(model, hardware, index);
+  const eco = createEcoPage(model);
   const numberEntry = model.interface.family === 'evga' ? createEvgaEntries(model) : createNumberEntries(model);
 
   const isUser = (r: CompiledRule): boolean => r.rank <= 0;
@@ -259,7 +261,7 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
       return { valueText: saysMHz ? found.value.replace(/^(\d+)MT\/s$/, '$1MHz') : found.value, origin };
     },
     numberEntry,
-    dynamicRows: (page, rows) => (a8 ? a8.rowsFor(page.formId, rows) : boot.rowsFor(page, rows)),
+    dynamicRows: (page, rows) => (a8 ? a8.rowsFor(page.formId, rows) : [...boot.rowsFor(page, rows), ...eco(page, rows, hardware.get())]),
     setDynamicValue(key, value) {
       const result = boot.setValue(key, value);
       if (result.ok) for (const l of [...listeners]) l();
