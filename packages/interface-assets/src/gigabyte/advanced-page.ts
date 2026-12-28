@@ -19,6 +19,10 @@ export interface GigabyteOptions {
   interpretThemeCode?: boolean;
 }
 
+/** With this metric the marker and the label of a row stand two columns further right. */
+const WIDER_START = 23;
+const FIRST_COLUMNS = ['markerX', 'labelX'];
+
 /** Page name of the records below. One set per theme, because themes change sizes as well as colours. */
 export const advancedPage = (themeGuid: string): string => `${themeGuid}/advanced`;
 
@@ -44,9 +48,11 @@ export function advancedPages(libraries: LoadedLibrary[], themes: LoadedTheme[],
   }
   const interpret = options.interpretThemeCode ?? true;
   const { layout } = library.result;
-  const fitting = themes.filter((t) => t.theme.version >= layout.minThemeVersion);
+  const fitting = themes.filter((t) => t.theme.version >= (layout.earlier?.minThemeVersion ?? layout.minThemeVersion));
+  // The start code takes the first theme when none has the version it looks for.
+  const known = fitting.some((t) => t.theme.version === layout.defaultThemeVersion);
   for (const t of fitting) {
-    const page = resolve(library, t, interpret, layout.defaultThemeVersion === null ? fitting.length === 1 : null);
+    const page = resolve(library, t, interpret, known ? null : t === fitting[0]);
     if ('missing' in page) {
       out.warnings.push(warn(t.module, `The page layout with theme "${t.theme.name}" is not complete. Not found: ${page.missing.join(', ')}.`));
       continue;
@@ -70,6 +76,7 @@ function resolve(library: LoadedLibrary, t: LoadedTheme, interpret: boolean, ass
   if ('missing' in library.result) return library.result;
   const { layout } = library.result;
   const page = advancedPage(t.module.guid);
+  const earlier = t.theme.version < layout.minThemeVersion ? layout.earlier : null;
   const geometry: GeometryRecord[] = [];
   const colours: ColourRecord[] = [];
   const missing: string[] = [];
@@ -98,7 +105,8 @@ function resolve(library: LoadedLibrary, t: LoadedTheme, interpret: boolean, ass
   put('page', 'height', DESIGN.height, inLibrary(layout.scaleY));
   // Which theme starts when no other one is stored in the settings.
   const first = assumed ?? t.theme.version === layout.defaultThemeVersion;
-  put('page', 'defaultTheme', first ? 1 : 0, inLibrary(layout.versionsAt, assumed === null ? undefined : 'gigabyte-only-theme-for-this-layout'));
+  put('page', 'defaultTheme', first ? 1 : 0, inLibrary(layout.versionsAt, assumed === null ? undefined : 'gigabyte-first-theme-for-this-layout'));
+  put('page', 'earlierTheme', earlier ? 1 : 0, inLibrary(layout.versionsAt));
   for (const { widget, rect } of layout.rectangles) putRect(widget, rect);
   const shift = interpret ? readTabBarShift(t.reader, t.pe, t.theme) : null;
   if (!interpret) {
@@ -114,21 +122,28 @@ function resolve(library: LoadedLibrary, t: LoadedTheme, interpret: boolean, ass
       g.origin = inTheme(shift.at);
     }
   }
-  for (const b of layout.buttons) {
+  for (const b of earlier?.buttons ?? layout.buttons) {
     const widget = `button:${b.id.toString(16).toUpperCase()}`;
     putRect(widget, b.rect);
     if (b.text !== null) put(widget, 'text', b.text, inLibrary(b.rect.at));
     putPicture(widget, 'picture', b.picture, inLibrary(b.rect.at));
   }
-  for (const b of layout.icons) {
+  if (earlier) {
+    put('tab', 'firstX', earlier.tabs.x, inLibrary(earlier.tabs.at));
+    put('tab', 'firstY', size(earlier.tabs.y), inLibrary(earlier.tabs.at));
+    put('tab', 'room', earlier.tabs.room, inLibrary(earlier.tabs.at));
+  }
+  // The code that makes the icons leaves at once for an earlier theme.
+  for (const b of earlier ? [] : layout.icons) {
     const widget = `icon:${b.id.toString(16).toUpperCase()}`;
     putRect(widget, b.rect);
     putPicture(widget, 'picture', b.picture, inLibrary(b.rect.at));
   }
+  const unit = size(layout.numbers.find((n) => n.widget === 'row' && n.property === 'columnUnit')?.value ?? 0);
   for (const n of layout.numbers) {
     const picture = n.property === 'picture' || n.property.endsWith('Picture');
     if (picture) putPicture(n.widget, n.property, size(n.value), inLibrary(n.at, n.rule));
-    else put(n.widget, n.property, size(n.value), inLibrary(n.at, n.rule));
+    else put(n.widget, n.property, size(n.value) + (n.widget === 'row' && FIRST_COLUMNS.includes(n.property) && t.theme.metrics.get(WIDER_START) ? 2 * unit : 0), inLibrary(n.at, n.rule));
   }
 
   const table = new Map(t.theme.colours.map((c) => [c.index, c]));
@@ -140,6 +155,10 @@ function resolve(library: LoadedLibrary, t: LoadedTheme, interpret: boolean, ass
   };
   for (const c of layout.colours) putPaint(c.widget, c.property, c.paint, c.at);
 
+  t.theme.stripes?.forEach((argb, i) => {
+    colours.push({ theme: t.module.guid, widget: 'row', property: `stripe${i}`, argb, origin: { tag: 'extracted', moduleGuid: t.module.guid, offset: t.theme.offset } });
+  });
+
   // Looks the theme sets itself. `state:N` is the library's own state number; 6 stands for all states.
   const styles = [
     { widget: 'tab', window: { cls: CLASS.button, style: layout.tabStyle } },
@@ -147,7 +166,8 @@ function resolve(library: LoadedLibrary, t: LoadedTheme, interpret: boolean, ass
     { widget: 'row', window: { cls: CLASS.row, style: 0 } },
     { widget: 'info-panel', window: { cls: CLASS.panel, style: 0 } },
   ];
-  for (const { widget, window } of interpret ? styles : []) {
+  // An earlier theme sets none; the library's own looks stay.
+  for (const { widget, window } of interpret && !earlier ? styles : []) {
     const style = readThemeStyle(t.reader, t.pe, t.theme, window);
     if (!style || style.length === 0) { missing.push(`theme style of ${widget}`); continue; }
     for (const e of style) {

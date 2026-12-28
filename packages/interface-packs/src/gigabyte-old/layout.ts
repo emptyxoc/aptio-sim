@@ -98,8 +98,8 @@ export const UC: OldLayout = {
   buttons: {
     font: 20, picture: 0x5002, active: 0x5102, ends: 16,
     list: [
-      { id: 'fan', rect: at(1300, 952, 164, 44), text: /^Smart Fan( \d)?$/, suffix: '', key: 'F6', icon: 0x3506 },
-      { id: 'flash', rect: at(1472, 952, 164, 44), text: 'Q-Flash', suffix: '', key: 'F8', icon: 0x3306 },
+      { id: 'fan', rect: at(1300, 952, 164, 44), text: /^Smart Fan( \d)?$/, suffix: ' [F6]', key: 'F6', icon: 0x3506 },
+      { id: 'flash', rect: at(1472, 952, 164, 44), text: 'Q-Flash', suffix: ' [F8]', key: 'F8', icon: 0x3306 },
       { id: 'help', rect: at(1644, 952, 164, 44), text: /^Help \(F1\)$/, suffix: '', key: 'F1', icon: 0x3d06 },
       { id: 'mode', rect: at(1814, 952, 66, 44), text: '', suffix: '', key: 'F2', icon: 0x3c06 },
     ],

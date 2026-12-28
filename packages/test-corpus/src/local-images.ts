@@ -39,6 +39,7 @@ export const LOCAL_IMAGES: LocalImage[] = [
   { id: 'asus-m12-apex-0088', path: localImage('asus-m12-apex-0088'), vendor: 'asus', board: 'ROG MAXIMUS XII APEX', modified: true },
   { id: 'gb-z390-xtreme-f10', path: localImage('gb-z390-xtreme-f10'), vendor: 'gigabyte', board: 'Z390 AORUS XTREME' },
   { id: 'gb-z890-master-f21b', path: localImage('gb-z890-master-f21b'), vendor: 'gigabyte', board: 'Z890 AORUS MASTER AI TOP' },
+  { id: 'gb-x670e-master-f43', path: localImage('gb-x670e-master-f43'), vendor: 'gigabyte', board: 'X670E AORUS MASTER' },
   { id: 'gb-z170x-soc-force-f20k', path: localImage('gb-z170x-soc-force-f20k'), vendor: 'gigabyte', board: 'Z170X-SOC FORCE' },
   { id: 'asrock-z270-extreme4-270', path: localImage('asrock-z270-extreme4-270'), vendor: 'asrock', board: 'Z270 Extreme4' },
   { id: 'asrock-z68-pro-gen3-223a', path: localImage('asrock-z68-pro-gen3-223a'), vendor: 'asrock', board: 'Fatal1ty Z68 Professional Gen3' },

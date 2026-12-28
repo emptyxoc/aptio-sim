@@ -25,6 +25,8 @@ export interface ThemeRecord {
   resourceToImage: Map<number, number>;
   /** Metric id to value: 1920 x 1080 pixels, or a flag. A metric without an entry uses the caller's default. */
   metrics: Map<number, number>;
+  /** Metric 18: colours of every other row of the list, the second one for the row an odd number of rows above the end. */
+  stripes: [number, number] | null;
 }
 
 const RECTANGLES = 10;
@@ -75,11 +77,14 @@ function readThemeRecord(r: ByteReader, pe: PeImage, base: number): ThemeRecord 
   }
   const text = pe.sections.find((s) => colourFn >= s.offset && colourFn < s.offset + s.size);
   const limit = text ? text.offset + text.size : r.length;
+  const wide = new Map<number, [number, number]>();
+  const metrics = metricFn === null ? new Map<number, number>() : readSwitchTable(r, metricFn, Math.min(limit, metricFn + 0x1000), 40_000, wide);
   return {
     offset: base, name, version, pictureCount, rectangles,
     colours: readColourTable(r, pe, colourFn),
     resourceToImage: readSwitchTable(r, imageFn, Math.min(limit, imageFn + 0x4000)),
-    metrics: metricFn === null ? new Map() : readSwitchTable(r, metricFn, Math.min(limit, metricFn + 0x1000)),
+    metrics,
+    stripes: wide.get(18) ?? null,
   };
 }
 

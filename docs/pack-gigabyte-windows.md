@@ -21,7 +21,6 @@ Drawn by `packages/interface-packs/src/gigabyte-windows`. Keys: F6, Ctrl+S, F8. 
 - **Q-Flash never reads or writes a file.** The stick, the file on it and the progress are simulated and named so. "Reboot" ends in the app's restart screen.
 - Fan curves of the presets, readings, SPD contents: virtual hardware. A hand-made curve is kept until the simulator is restarted.
 - Flash chip names are plausible, not read.
-- Z890 AORUS MASTER AI TOP: which theme it starts with is decided by another driver at run time. Used is the only theme in the file that fits this layout (`gigabyte-only-theme-for-this-layout`). Two older themes (278F2742, B242FB4E) are not drawn.
 
 ## Missing
 

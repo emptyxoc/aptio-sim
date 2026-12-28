@@ -27,7 +27,7 @@ given inputs. This is done for these functions only; no other firmware code is r
 | Value | Meaning | Evidence | Status | E |
 |---|---|---|---|---|
 | 1920 x 1080 | design size; x = n * width / 1920, y = n * height / 1080 | 2dee0, 2df10 | proven | yes |
-| 0x1F | lowest theme record version that uses this page variant; all shipped themes do | 12188 | proven | (used) |
+| 0x1F | lowest theme record version that uses this page variant; themes from 0x15 on get the earlier one (`page.earlierTheme`, [pack-gigabyte.md](pack-gigabyte.md)) | 12188 | proven | (used) |
 | `page.defaultTheme` | theme started when no other version is stored: 0x22 AorusBR 25, on the Elite 0x21 Aorus 25 | 12144 | proven for the compare; that no version is stored at first start is inferred | yes |
 
 ## Areas (x, y, width, height)
@@ -71,7 +71,7 @@ The text "ADVANCED MODE" is not drawn by the header with these themes (flag 7781
 | ff808080 | grayed text | 467ec, status from 57adc | proven | yes |
 | theme style class 95, state 5 | selected-row fill, alpha blended: 2e000000 light, 2effffff dark | theme | proven | yes |
 | colour 48 on ff404040 | edited field | 467ec | proven | yes |
-| colour 111, 34 | text rows; third column of a list with a header row | 467ec | proven | yes |
+| colour 111, 34 | headings; third column of a list with a header row | 467ec | proven | yes |
 | ffffff00, ffff0000 | value outside its limits, two levels | 467ec | proven; the meaning of the levels is inferred | yes |
 | no stripes | metric 18 is absent, default 0 | list drawing | proven | - |
 | 12 | scroll bar width, from picture 0x40F | A100CC00 | inferred | - |

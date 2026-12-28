@@ -1,4 +1,4 @@
-import type { HardwareStore, Origin, PageRow, Rect, SetupSession } from '@aptio/contracts';
+import type { HardwareStore, KeyInput, Origin, PageRow, Rect, SetupSession } from '@aptio/contracts';
 import type { Painter, Picture } from '@aptio/renderer';
 import { cutText, plainText, wrapText } from '@aptio/renderer';
 import type { Frame, Strip } from '../gigabyte-old/layout.ts';
@@ -465,6 +465,8 @@ export interface ModernEasyLook {
   icons: Record<'help' | 'language' | 'defaults' | 'exit' | 'favorites' | 'search' | 'flash' | 'memory' | 'fan' | 'disk', Picture | null>;
   corner: { art: Picture | null; drive: Picture | null; x3d: Picture | null };
   smallFan: Picture | null;
+  /** The box of the fans has their function as its title (theme of 2023). */
+  fanTitle?: boolean;
 }
 
 const QUICK = [/^re-size bar support$/i, /^preferred operating mode$/i, /^multi-theme$/i, /^csm support$/i, /^fast boot$/i, /^80 port display mode$/i];
@@ -473,6 +475,10 @@ const MEMORY = [/^ddr5 auto booster$/i, XMP, /^(?:xmp\/)?expo high bandwidth sup
 export class ModernEasy extends EasyPage {
   protected readonly list: { size: number; step: number; back: number; focus: number; focusText: number };
   readonly #look: ModernEasyLook;
+  /** The mode tab has the focus from the start, but lights up only once a key was used. */
+  #byKey = false;
+
+  override key(input: KeyInput): boolean { this.#byKey = true; return super.key(input); }
 
   constructor(kit: EasyKit, actions: WindowActions, look: ModernEasyLook) {
     super(kit, actions);
@@ -534,7 +540,7 @@ export class ModernEasy extends EasyPage {
     const advanced = look.advanced.normal;
     const mode = at(look.advanced.x, 0, advanced?.width ?? 400, 54);
     const active = this.control(p, { id: 'easy:advanced', rect: mode, label: 'Advanced Mode', press: () => k.go('advanced'), origin: EASY });
-    p.picture(active || p.hovered('easy:advanced') ? look.advanced.hover : advanced, mode.x, 0);
+    p.picture((active && this.#byKey) || p.hovered('easy:advanced') ? look.advanced.hover : advanced, mode.x, 0);
     const header: [EasyTarget, string, Picture | null][] = [
       ['help', 'Help (F1)', look.icons.help], ['language', languageName(k.session), look.icons.language], ['defaults', 'Load Defaults (F7)', look.icons.defaults],
       ['exit', 'Save & Exit (F10)', look.icons.exit], ['favorites', 'Favorites (F11)', look.icons.favorites], ['search', 'Search (Alt-F)', look.icons.search],
@@ -586,7 +592,7 @@ export class ModernEasy extends EasyPage {
     MEMORY.flatMap((re) => { const row = this.row(re); return row && (row.options?.length || row.kind === 'checkbox') ? [row] : []; })
       .forEach((row, i) => this.#setting(p, row, 56, 797 + 44 * i, at(356, 775 + 44 * i, 146, 28)));
 
-    p.frame(at(520, 472, 494, 240), look.line, 2);
+    this.#box(p, at(520, 472, 494, 240), look.fanTitle ? k.fanName : '');
     this.fans.slice(0, 2).forEach((f, i) => {
       const x = 536 + 231 * i;
       if (look.smallFan) p.picture(look.smallFan, x, 496, { width: 26, height: 26, filter: 'linear', alpha: f.speed ? 1 : 0.5 });

@@ -20,7 +20,7 @@ import { HiddenSettings } from '../msi-click5/fans.ts';
 import type { BoardWindow } from '../gigabyte-windows/window.ts';
 import type { OldFont, SheetFont } from './font.ts';
 import { makeOldFont, readSheetFont } from './font.ts';
-import { numbersOfTheme } from './themes.ts';
+import { numbersOfTheme, sheetNumber } from './themes.ts';
 import type { Frame, OldLayout, Strip } from './layout.ts';
 import { AERO, part } from './layout.ts';
 
@@ -117,8 +117,13 @@ export class GigabyteOldView implements PackView {
       // The first theme driver is the board's own; the others are its alternatives.
       const theme = ctx.resources.packs.find((p) => p.type === 'gigabyte-theme');
       const own = ctx.resources.pictures.filter((p) => p.packId === theme?.id);
-      const numbers = numbersOfTheme(own);
-      for (const p of own) { const n = numbers.get(p.index); if (n !== undefined) this.#ids.set(n, { id: p.id, origin: { tag: 'inferred', rule: 'gigabyte-theme-in-sheet-order' } }); }
+      const exact = new Map<number, number>();
+      for (const [key, index] of Object.entries(theme?.meta ?? {})) {
+        const n = /^res:([0-9A-F]{1,4})$/.exec(key)?.[1];
+        if (n !== undefined && !exact.has(Number(index))) exact.set(Number(index), sheetNumber(Number.parseInt(n, 16)));
+      }
+      const numbers = exact.size > 0 ? exact : numbersOfTheme(own);
+      for (const p of own) { const n = numbers.get(p.index); if (n !== undefined) this.#ids.set(n, { id: p.id, origin: exact.size > 0 ? p.origin : { tag: 'inferred', rule: 'gigabyte-theme-in-sheet-order' } }); }
     }
     const file = ctx.resources.fonts.find((f) => f.kind === 'gigabyte-font');
     this.#letters = file ? readSheetFont(file) : null;
@@ -168,7 +173,7 @@ export class GigabyteOldView implements PackView {
       chip: (p, r, active) => image(p, active ? 0x1f02 : 0x1e02, r), button: (p, r, active) => image(p, active ? 0x5102 : 0x5002, r),
       toggle: { on: pic(0x5b02), off: pic(0x5a02) },
       icons: { help: pic(0x3d06), language: pic(0x3206), defaults: pic(0x3706), exit: pic(0x3606), favorites: pic(0x3406), search: pic(0x3c06), flash: pic(0x3306), memory: pic(0x3e06), fan: pic(0x3506), disk: pic(0x0b06) },
-      corner: { art: pic(0x0106), drive: pic(0x0606), x3d: null }, smallFan: pic(0x3506),
+      corner: { art: pic(0x0106), drive: pic(0x0606), x3d: null }, smallFan: pic(0x3506), fanTitle: true,
     }) : null;
   }
 
@@ -385,12 +390,16 @@ export class GigabyteOldView implements PackView {
   }
 
   #fanName(): string {
-    const fan = this.#layout.buttons.list.find((b) => b.id === 'fan');
-    const found = fan && typeof fan.text !== 'string' ? this.#byNumber(fan.text)?.text : undefined;
-    if (found && /fan/i.test(found)) return found;
-    // Files with both names are of boards made for DDR5, whose pictures say "Smart Fan 6".
+    return this.#fanText()?.text ?? 'Smart Fan';
+  }
+
+  #fanText(): { text: string; origin: Origin } | null {
+    // Files with both names are of boards made for DDR5. The code of the B850 AORUS ELITE WIFI7 asks for "Smart Fan 6".
     const six = this.#ctx.hardware.get().memory.generation === 'DDR5' ? findText(this.#ctx.session, /^Smart Fan 6$/) : null;
-    return (six ?? findText(this.#ctx.session, /^Smart Fan \d$/))?.text ?? 'Smart Fan';
+    if (six) return six;
+    const fan = this.#layout.buttons.list.find((b) => b.id === 'fan');
+    const found = fan && typeof fan.text !== 'string' ? this.#byNumber(fan.text) : null;
+    return found && /fan/i.test(found.text) ? found : findText(this.#ctx.session, /^Smart Fan \d$/);
   }
 
   // ----- frame pieces
@@ -478,7 +487,7 @@ export class GigabyteOldView implements PackView {
       const w = f.measure(text);
       if (l.picture === 'behind') {
         p.picture(pic, r.x, r.y);
-        const icon = l.icons?.[i] === undefined ? null : this.#picture(l.icons[i]! + (active || hover ? 0x6400 : 0)) ?? this.#picture(l.icons[i]!);
+        const icon = l.icons?.[i] === undefined ? null : this.#picture(l.icons[i]! + (hover ? 0x6400 : 0)) ?? this.#picture(l.icons[i]!);
         const gap = icon ? icon.width + 6 : 0;
         const x = r.x + middle(r.width, w + gap);
         if (icon) p.picture(icon, x, r.y + middle(r.height, icon.height));
@@ -706,7 +715,7 @@ export class GigabyteOldView implements PackView {
     const l = this.#layout.buttons;
     const press = (key: string) => (b: number): void => { if (b === 0) this.key({ key, shift: false, ctrl: false, alt: false }); else this.#right(b); };
     for (const b of l.list) {
-      const text = typeof b.text === 'string' ? { text: b.text, origin: undefined } : this.#byNumber(b.text);
+      const text = typeof b.text === 'string' ? { text: b.text, origin: undefined } : b.id === 'fan' && l.list.some((x) => x.suffix === ' [F6]') ? this.#fanText() : this.#byNumber(b.text);
       if (!text) continue;
       const f = this.#font(l.font);
       const hover = p.hovered(`button:${b.id}`);

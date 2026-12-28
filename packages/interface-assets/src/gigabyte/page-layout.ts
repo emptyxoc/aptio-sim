@@ -28,8 +28,10 @@ const THEME = { version: 0x40, colour: 0x88, style: 0x98, metric: 0xa0, rectangl
 export const DESIGN = { width: 1920, height: 1080 } as const;
 const ID = {
   list: 0xa100c900, help: 0xa100ca01, panel: 0xa100cb00, scrollBar: 0xa100cc00, tabBar: 0xa100cd00, headerRow: 0xa100c901,
-  buttonA: 0xa100c103, buttonB: 0xa100c104, clock: 0xa0001000, icon: 0xa0001001,
+  tab: 0xa100c000, buttonA: 0xa100c103, buttonB: 0xa100c104, clock: 0xa0001000, icon: 0xa0001001,
 } as const;
+/** Smart Fan, Q-Flash, help and search under the page of the earlier themes. */
+const EARLIER_BUTTONS = [0xa100c104, 0xa100c103, 0xa100c114, 0xa100c10c] as const;
 /** Window classes, as the module registers them. */
 export const CLASS = { row: 95, list: 94, panel: 37, help: 38, button: 15 } as const;
 
@@ -54,9 +56,20 @@ export interface PageLayout {
   icons: { id: number; picture: number; rect: PageRect }[];
   numbers: { widget: string; property: string; value: Size; at: number; rule?: string }[];
   colours: { widget: string; property: string; paint: Paint; at: number }[];
+  /** Parts the engine draws in another way for themes older than `minThemeVersion`. Null when the engine has no such parts. */
+  earlier: EarlierPage | null;
   /** Style codes the theme's style function gets for a tab and for a bottom button. */
   tabStyle: number;
   buttonStyle: number;
+}
+
+/** Themes of 2023 in the engine of 2025 (X670E AORUS MASTER F43): tabs of one width, four buttons, no icons in the header. */
+export interface EarlierPage {
+  minThemeVersion: number;
+  /** The tabs start at x and share `room`; their width is the picture's. */
+  tabs: { x: number; y: Size; room: number; at: number };
+  /** `text` null: a fixed text of the module; 0: none. */
+  buttons: { id: number; picture: number; text: number | null; rect: PageRect }[];
 }
 
 export type LayoutResult = { layout: PageLayout } | { missing: string[] };
@@ -242,9 +255,9 @@ export function readPageLayout(r: ByteReader, pe: PeImage): LayoutResult {
     const isButton = (c: CallEvent): boolean => { const id = unsigned(c.args[0]); return id === ID.buttonA || id === ID.buttonB; };
     const t = only((u) => calls(u, main(MAIN.screenSize)).length === 1 && page.calls.some((c) => c.target === u.start) && u.calls.filter(isButton).length === 2);
     const found = t ? t.calls.filter(isButton) : [];
-    const maker = found[0]?.target != null ? byStart.get(found[0].target) : undefined;
-    if (!maker) return null;
-    const styles = styleStores(maker);
+    const builder = found[0]?.target != null ? byStart.get(found[0].target) : undefined;
+    if (!builder) return null;
+    const styles = styleStores(builder);
     const height = styles[0]?.made.stack(1);
     if (styles.length !== 1 || !small(height)) return null;
     buttonStyle = styles[0]!.style;
@@ -272,7 +285,7 @@ export function readPageLayout(r: ByteReader, pe: PeImage): LayoutResult {
     }
     if (!hit) return null;
     (['gap', 'textPadding', 'height', 'y'] as const).forEach((property, i) => add('tab', property, hit[i]!.args[0] as number, hit[i]!.at));
-    // A tab is a button whose maker sets its look (0x609) and its selected state (0x601).
+    // A tab is a button whose builder sets its look (0x609) and its selected state (0x601).
     const t = only((u) => u.calls.some((c) => c.args[1] === 0x601) && u.calls.some((c) => c.args[1] === 0x609)
       && calls(u, main(MAIN.makeBrush)).length === 3 && styleStores(u).length === 1);
     return t ? styleStores(t)[0]!.style : null;
@@ -417,8 +430,34 @@ export function readPageLayout(r: ByteReader, pe: PeImage): LayoutResult {
     return t ? t.calls.filter(isIcon).map((c) => ({ id: unsigned(c.args[0])!, picture: c.stack(2) as number, rect: rectOf(c)! })) : null;
   });
 
+  const readEarlier = (): EarlierPage | null => {
+    if (!versions) return null;
+    const isTab = (c: CallEvent): boolean => unsigned(c.args[0]) === ID.tab;
+    const isButton = (c: CallEvent): boolean => (EARLIER_BUTTONS as readonly number[]).includes(unsigned(c.args[0]) ?? 0);
+    const straight = (t: Trace | null): Trace | null => {
+      const f = t && starts.get(t.start);
+      return f ? traceFunction(r, pe, f, { result, budget, linear: true }) : null;
+    };
+    const start = straight(only((u) => u.compares.some((c) => c.at === versions.at)));
+    const older = (start?.compares ?? []).flatMap((c) => (isSym(c.of, 'member') && c.of.disp === THEME.version && c.to > 0 && c.to < versions.min ? [c.to] : []));
+    const builder = only((u) => page.calls.some((c) => c.target === u.start) && u.calls.filter(isButton).length === EARLIER_BUTTONS.length);
+    const bar = straight(only((u) => u.calls.some(isTab) && scales(u).some((c) => typeof c.args[0] === 'number' && c.args[0] > DESIGN.width / 2)));
+    const tab = bar?.calls.find(isTab);
+    const room = bar ? scales(bar).find((c) => typeof c.args[0] === 'number' && c.args[0] > DESIGN.width / 2) : undefined;
+    const [x, y] = [tab?.args[2], tab ? size(tab.args[3]) : null];
+    if (older.length === 0 || !builder || !tab || typeof x !== 'number' || x < 0 || x > 400 || y === null || typeof room?.args[0] !== 'number' || room.args[0] > DESIGN.width) return null;
+    const list: EarlierPage['buttons'] = [];
+    for (const c of builder.calls.filter(isButton)) {
+      const [bx, by, width, text, picture] = [c.args[2], c.args[3], c.stack(0), c.stack(1), c.stack(3)];
+      const height = buttons?.[0]?.rect.height;
+      if (typeof bx !== 'number' || typeof by !== 'number' || typeof width !== 'number' || typeof picture !== 'number' || height === undefined) return null;
+      list.push({ id: unsigned(c.args[0])!, picture, text: typeof text === 'number' ? text : null, rect: { x: bx, y: by, width, height, at: c.at } });
+    }
+    return { minThemeVersion: Math.max(...older), tabs: { x, y, room: room.args[0], at: tab.at }, buttons: list };
+  };
+
   if (missing.length > 0) return { missing };
-  return { layout: { minThemeVersion: versions!.min, defaultThemeVersion: versions!.preferred, versionsAt: versions!.at, scaleX: X, scaleY: Y, rectangles, buttons: buttons!, icons: icons!, numbers, colours, tabStyle: tabStyle!, buttonStyle } };
+  return { layout: { earlier: readEarlier(), minThemeVersion: versions!.min, defaultThemeVersion: versions!.preferred, versionsAt: versions!.at, scaleX: X, scaleY: Y, rectangles, buttons: buttons!, icons: icons!, numbers, colours, tabStyle: tabStyle!, buttonStyle } };
 }
 
 /** Resource id of a picture fetched by a direct call. Builds differ in which register holds the id. */

@@ -37,7 +37,7 @@ Boards with **AMI Aptio IV or V**, roughly from the DDR3 era to today, and some 
 | ECS | 1 | Z77 | |
 
 A few boards with a soldered Atom, Celeron or AMD E-series processor are among them too.
-The **[full list with each board and BIOS version](docs/tested-boards.md)** has 221 files.
+The **[full list with each board and BIOS version](docs/tested-boards.md)** has 222 files.
 
 "Tested" means that the file opens and all pages its main menus reach are drawn. It does not mean that every board looks
 exactly right or that full functionality is guaranteed. Some example boards that were tested more in-depth:

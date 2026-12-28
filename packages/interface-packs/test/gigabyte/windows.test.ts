@@ -44,13 +44,15 @@ testWindows([
   { id: 'gb-x870-elite-f13g', fan: 'CPU_FAN', spd: true },
   { id: 'gb-z890-tachyon-f2', fan: 'CPU_FAN', spd: true },
   { id: 'gb-z890-master-f21b', fan: 'CPU_FAN', spd: true },
+  { id: 'gb-x670e-master-f43', fan: 'CPU_FAN', spd: true },
 ]);
 
 describe.skipIf(!hasImage('gb-z890-master-f21b'))('Z890 AORUS MASTER AI TOP F21b', () => {
-  it('starts with the one theme that has this layout and says that this is a guess', async () => {
+  it('starts with the theme of 2023 its code asks for, not with one of 2025', async () => {
     const model = await loadModel('gb-z890-master-f21b');
     const first = model.resources.geometry.filter((g) => g.property === 'defaultTheme');
-    expect(first.map((g) => [g.value, g.origin.tag])).toEqual([[1, 'inferred']]);
+    expect(first.every((g) => g.origin.tag === 'extracted')).toBe(true);
+    expect(first.filter((g) => g.value === 1).map((g) => g.page)).toEqual(['B242FB4E-D69F-4C3E-8866-10A137FA1946/advanced']);
     expect(choosePack(model.interface, model.identity).family).toBe('gigabyte-uc2');
   }, 60_000);
 });

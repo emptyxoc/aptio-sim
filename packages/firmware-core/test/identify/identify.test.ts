@@ -112,6 +112,10 @@ describe('interface family', () => {
     const cool = mod('3B87CD35-0D65-415E-8B35-0DDADA13F30E');
     expect(family([mod(AMITSE), cool, mod('7A2C9F5E-3B4A-4D8E-B1C6-2F9D0A7E5C3B')])).toBe('gigabyte-uc2');
     expect(family([mod(AMITSE), cool])).toBe('gigabyte-uc');
+    // A theme of 2023 alone means the earlier engine, together with the font files the newer one.
+    const theme = mod('B242FB4E-D69F-4C3E-8866-10A137FA1946', undefined, 'ThemeAorus2023');
+    expect(family([mod(AMITSE), cool, theme])).toBe('gigabyte-uc');
+    expect(family([mod(AMITSE), cool, theme, mod('B2531C2C-0A9E-4DAB-9704-76571D50C57A'), mod('6EE97A9C-AECD-42B0-949B-6608779CE62A')])).toBe('gigabyte-uc2');
     expect(family([mod(AMITSE), mod('CC5840D2-D8EA-459E-BAF4-349AC710EBBE')])).toBe('asus-z97');
     expect(family([mod(AMITSE), mod('70718A53-E05E-41A4-8420-378BEA75951F', undefined, 'ClickBiosUiSimple')])).toBe('msi-gse');
   });

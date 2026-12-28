@@ -11,6 +11,8 @@ export const AMITSE = 'B1DA0ADF-4F77-4070-A88E-BFFE1C60529A';
 const GB_COOLGUI = '3B87CD35-0D65-415E-8B35-0DDADA13F30E';
 const GB_COOLGUI_Z97 = '10A0D4D6-BB54-48E1-919F-78D3074A787F';
 const GB_THEMES = ['7A2C9F5E-3B4A-4D8E-B1C6-2F9D0A7E5C3B', '1F55948F-E34A-4C2B-AF59-50740286B855', '3F2504E0-4F89-41D3-9A0C-0305E82C3301'];
+/** Noto Sans and Noto Sans JP, which the engine of 2025 draws with. */
+const GB_OUTLINE_FONTS = ['B2531C2C-0A9E-4DAB-9704-76571D50C57A', '6EE97A9C-AECD-42B0-949B-6608779CE62A'];
 const GB_PICTURES = '4B2E0988-9E44-49AE-8B77-F544B1CAF03F';
 const GB_PICTURES_Z77 = '6B389ACF-5B9A-445C-BFE7-35D608C4CE56';
 /** Menu bar, background and buttons of the text browser's skin; boards without the 3D BIOS pictures have it too. */
@@ -72,7 +74,9 @@ function decide(files: Map<string, FirmwareModule>, modules: FirmwareModule[], v
 
   // The GUIDs of 2025, or any driver named so: the B850 AORUS ELITE WIFI7 has ThemeAorus2023, ThemeAorusBR and ThemeColorblind.
   const themes = [...files.values()].filter((m) => GB_THEMES.includes(m.guid) || /^Theme[A-Z]/.test(m.name ?? '')).map((m) => m.guid);
-  if (has(GB_COOLGUI) && themes.length > 0 && !themes.some((g) => GB_THEMES.includes(g))) {
+  // The X670E AORUS MASTER F43 has the engine of 2025, which draws with font files, and a theme of 2023.
+  const outlines = GB_OUTLINE_FONTS.every(has);
+  if (has(GB_COOLGUI) && themes.length > 0 && !outlines && !themes.some((g) => GB_THEMES.includes(g))) {
     return {
       vendor: 'gigabyte', family: 'gigabyte-uc', familyLabel: 'Gigabyte UC BIOS with theme drivers (first 800 series)', confidence: 'medium',
       evidence: [note(GB_COOLGUI, 'CoolGUIDxe, Gigabyte interface engine'), ...themes.map((g) => note(g, `${files.get(g)?.name ?? 'Theme'}, theme driver of 2023`))],

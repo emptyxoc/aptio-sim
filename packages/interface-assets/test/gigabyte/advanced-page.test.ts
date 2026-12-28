@@ -44,7 +44,8 @@ for (const [id, themes, preferred] of [
       expect(r.themes).toHaveLength(themes);
       for (const t of r.themes) {
         const page = pageRecords(r, t.id);
-        expect(page.size).toBe(106);
+        expect(page.size).toBe(107);
+        expect(page.get('page.earlierTheme')).toBe(0);
         expect(page.get('page.defaultTheme')).toBe(t.id === preferred ? 1 : 0);
         expect(Object.fromEntries(page)).toMatchObject({
           'item-list.x': 45, 'item-list.y': 202, 'item-list.width': 1355, 'item-list.height': 708,

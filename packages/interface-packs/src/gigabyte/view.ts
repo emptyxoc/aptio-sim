@@ -14,14 +14,21 @@ import type { BoardWindow } from '../gigabyte-windows/window.ts';
 import type { EasyKit, EasyTarget } from '../gigabyte-windows/easy.ts';
 import { ModernEasy } from '../gigabyte-windows/easy.ts';
 import { HiddenSettings } from '../msi-click5/fans.ts';
-import { modernLook } from './look.ts';
+import { ucLook } from '../gigabyte-windows/uc-look.ts';
+import type { ModernLook } from '../gigabyte-windows/modern.ts';
+import { themeNumber } from '../gigabyte-old/themes.ts';
+import { memoryOf } from '../shared/memory.ts';
+import { modernLook, pictureStrip } from './look.ts';
 import type { SetupFont } from './page.ts';
 import { PageAssets, PageData } from './page.ts';
 import { SetupExtras } from '../shared/extras.ts';
-import { FIXED, INFERRED, KEY_MAP, NOT_DRAWN, STATE, notDrawn } from './profile.ts';
+import { EARLIER, FIXED, INFERRED, KEY_MAP, NOT_DRAWN, STATE, notDrawn } from './profile.ts';
 
 /** Form set of the main setup in every Aptio image with Gigabyte's graphical setup. */
 const MAIN_FORM_SET = '7B59104A-C00D-4158-87FF-F04D6396A915';
+/** CoolGUIDxe and the first of its seven texts for the days of the week. */
+const SETUP_MODULE = '3B87CD35-0D65-415E-8B35-0DDADA13F30E';
+const FIRST_WEEKDAY = 0x6d;
 
 /** "5.10GHz|x51" on a card: the unit is what follows the last digit, at most 8 characters; a second part follows "|". */
 export function splitCardValue(text: string): { number: string; unit: string; extra: string } {
@@ -82,6 +89,15 @@ export class GigabyteView implements PackView {
     this.#unsubscribe = ctx.hardware.subscribe(ctx.requestRedraw);
   }
 
+  /** A theme of 2023: other tabs, buttons and stripes than the themes of 2025. */
+  get #earlier(): boolean { return this.#data?.number('page', 'earlierTheme') === 1; }
+
+  /** The windows of the earlier theme look as on the boards that have it in the engine before this one. */
+  #look(d: PageData, a: PageAssets): ModernLook {
+    if (!this.#earlier) return modernLook(d, a);
+    return ucLook((n) => a.picture(themeNumber(n)), (p, s, r) => pictureStrip(p, a, [themeNumber(s[0]), themeNumber(s[1]), themeNumber(s[2])], r), (n) => a.font(n)!);
+  }
+
   #makeEasy(d: PageData, a: PageAssets): BoardWindow | null {
     const ctx = this.#ctx;
     const kit: EasyKit = {
@@ -106,6 +122,17 @@ export class GigabyteView implements PackView {
     const image = (p: Painter, n: number, r: Rect): void => { p.picture(pic(n), r.x, r.y, { width: r.width, height: r.height, filter: 'linear' }); };
     const [easy, advanced] = [pic(0x15), pic(0x0a)];
     if (!easy || !advanced) return null;
+    if (this.#earlier) {
+      const { modes, easyIcons: icons, corner } = EARLIER;
+      return new ModernEasy(kit, actions, {
+        text: d.colour('window', 'text', 0xffffffff), accent: d.entry(EARLIER.accent, 0xffff6400), faint: d.entry(9, 0xff787878), grayed: d.entry(EARLIER.grayed, 0xff505050), line: 0xff242424, field: d.entry(4, 0xff505050),
+        easy: { picture: easy, x: modes.easyX }, advanced: { normal: advanced, hover: pic(modes.advanced[2]), x: modes.advancedX },
+        chip: (p, r, active) => image(p, active ? EARLIER.tab.active : EARLIER.tab.normal, r), button: (p, r, active) => image(p, active ? EARLIER.button.hover : EARLIER.button.normal, r),
+        toggle: { on: pic(0x45b), off: pic(0x45a) },
+        icons: { help: pic(icons.help), language: pic(icons.language), defaults: pic(icons.defaults), exit: pic(icons.exit), favorites: pic(icons.favorites), search: pic(icons.search), flash: pic(icons.flash), memory: pic(icons.memory), fan: pic(icons.fan), disk: pic(icons.disk) },
+        corner: { art: pic(corner.art), drive: pic(corner.drive), x3d: null }, smallFan: pic(icons.fan), fanTitle: true,
+      });
+    }
     // Both share the middle of the page, like on a board with the earlier theme.
     const x = 1262 - ((easy.width + advanced.width) >> 1);
     const light = (d.colour('window', 'text') & 0xff) < 0x80;
@@ -146,6 +173,7 @@ export class GigabyteView implements PackView {
     this.#help(p, d, a);
     this.#panel(p, d, a);
     this.#buttons(p, d, a);
+    if (this.#earlier && this.controller.depth > 0) this.#below(p, d, a);
   }
 
   pointer(input: PointerInput): void { this.#scene.pointer(input); }
@@ -219,12 +247,14 @@ export class GigabyteView implements PackView {
     const [d, a] = [this.#data, this.#assets];
     if (!d || !a) return false;
     const kit: ModernKit = {
-      session, hardware, size, font: (n) => a.font(n), look: modernLook(d, a),
+      session, hardware, size, font: (n) => a.font(n), look: this.#look(d, a),
       page: (p, title) => {
         this.#backdrop(p, d, a);
         this.#clock(p, d, a);
-        const f = a.font(28);
-        if (f) p.text(f.font, title, 929 - (f.measure(title) >> 1), 54 - (f.line >> 1) + f.baseline, d.colour('window', 'text'));
+        const { title: plate } = EARLIER;
+        const f = a.font(this.#earlier ? plate.font : 28);
+        if (this.#earlier) p.picture(a.picture(plate.picture), plate.x, plate.y);
+        if (f) p.text(f.font, title, 929 - (f.measure(title) >> 1), 54 - (f.line >> 1) + f.baseline, this.#earlier ? d.entry(plate.colour, 0xff151515) : d.colour('window', 'text'));
         p.region({ id: 'window-title', role: 'text', rect: { x: 714, y: 29, width: 430, height: 48 }, label: title });
       },
     };
@@ -290,11 +320,24 @@ export class GigabyteView implements PackView {
     return table && text ? { text, origin: table.origin } : null;
   }
 
+  /** A text of the setup module itself. */
+  #own(id: number): { text: string; origin: Origin } | null {
+    const table = this.#ctx.session.model.stringTables.find((s) => s.id.startsWith(`${SETUP_MODULE}#`));
+    const name = Object.keys(table?.languages ?? {}).find((l) => /^en/i.test(l));
+    const text = table?.languages[this.#language]?.[id] || (name ? table?.languages[name]?.[id] : undefined);
+    return table && text ? { text, origin: table.origin } : null;
+  }
+
   // ----- fixed parts
 
   #backdrop(p: Painter, d: PageData, a: PageAssets): void {
-    p.picture(a.picture(d.number('background', 'picture')), 0, 0);
-    p.region({ id: 'screen', role: 'picture', rect: { x: 0, y: 0, ...this.#ctx.size }, ...withOrigin(d.origin('background', 'picture')) }, { click: (button) => this.#right(button) });
+    if (this.#earlier) {
+      const { top, bottom, bottomY, colour } = EARLIER.backdrop;
+      p.rect({ x: 0, y: 0, ...this.#ctx.size }, d.entry(colour, 0xff000000));
+      p.picture(a.picture(top), 0, 0);
+      p.picture(a.picture(bottom), 0, bottomY);
+    } else p.picture(a.picture(d.number('background', 'picture')), 0, 0);
+    p.region({ id: 'screen', role: 'picture', rect: { x: 0, y: 0, ...this.#ctx.size }, ...withOrigin(d.origin(this.#earlier ? 'page' : 'background', this.#earlier ? 'earlierTheme' : 'picture')) }, { click: (button) => this.#right(button) });
     const logo = a.picture(d.number('logo', 'picture'));
     if (logo) {
       const at = { x: d.number('logo', 'x'), y: d.number('logo', 'y') };
@@ -305,6 +348,13 @@ export class GigabyteView implements PackView {
 
   #header(p: Painter, d: PageData, a: PageAssets): void {
     this.#backdrop(p, d, a);
+    if (this.#earlier) {
+      this.#modes(p, d, a);
+      const end = this.#clock(p, d, a);
+      const gear = a.picture(EARLIER.gear);
+      if (gear && end) p.picture(gear, end.x + end.width + 2, end.y);
+      return;
+    }
     const icon = (id: string, label: string, run: () => void): void => {
       const widget = `icon:${id}`;
       if (!d.has(widget, 'x')) return;
@@ -325,10 +375,26 @@ export class GigabyteView implements PackView {
     this.#clock(p, d, a);
   }
 
-  #clock(p: Painter, d: PageData, a: PageAssets): void {
+  #modes(p: Painter, d: PageData, a: PageAssets): void {
+    const { modes } = EARLIER;
+    const origin = d.origin('page', 'earlierTheme');
+    const over = p.hovered('mode:easy');
+    const easy = a.picture(modes.easy[over ? 2 : 1]);
+    const advanced = a.picture(modes.advanced[0]);
+    if (easy) {
+      p.picture(easy, modes.easyX, 0);
+      p.region({ id: 'mode:easy', role: 'button', rect: { x: modes.easyX, y: 0, width: easy.width, height: easy.height }, label: 'Easy Mode', ...withOrigin(origin) }, { click: (b) => { if (b === 0) this.key({ key: 'F2', shift: false, ctrl: false, alt: false }); }, cursor: 'pointer' });
+    }
+    if (advanced) {
+      p.picture(advanced, modes.advancedX, 0);
+      p.region({ id: 'mode:advanced', role: 'button', rect: { x: modes.advancedX, y: 0, width: advanced.width, height: advanced.height }, label: 'Advanced Mode', ...withOrigin(origin) });
+    }
+  }
+
+  #clock(p: Painter, d: PageData, a: PageAssets): Rect | null {
     const small = a.font(d.number('clock', 'dateFontSize'));
     const large = a.font(d.number('clock', 'timeFontSize'));
-    if (!small || !large) return;
+    if (!small || !large) return null;
     const now = new Date(this.#ctx.hardware.get().clockMs);
     const date = `${two(now.getUTCMonth() + 1)}/${two(now.getUTCDate())}/${now.getUTCFullYear()}`;
     const time = `${two(now.getUTCHours())}:${two(now.getUTCMinutes())}`;
@@ -337,16 +403,49 @@ export class GigabyteView implements PackView {
     const height = d.number('clock', 'height');
     const rect = { x: d.number('clock', 'right') - FIXED.clockGap - dateWidth, y: d.number('theme.window:1', 'y') + middle(d.number('theme.window:1', 'height'), height), width, height };
     const colour = d.entry(5, d.colour('window', 'text'));
-    p.text(small.font, date, rect.x, rect.y + middle(height, small.line) + small.baseline, colour);
+    // "%02d/%02d/%02d\n%s" in the module: the day of the week stands below the date.
+    const lines = [date, this.#own(FIRST_WEEKDAY + now.getUTCDay())?.text].filter((x) => x !== undefined);
+    const top = rect.y + middle(height, lines.length * small.line);
+    lines.forEach((x, i) => p.text(small.font, x, rect.x, top + i * small.line + small.baseline, colour));
     p.text(large.font, time, rect.x + small.measure(date) + FIXED.clockGap, rect.y + middle(height, large.line) + large.baseline, colour);
-    p.region({ id: 'clock', role: 'text', rect, label: 'Date and time', origin: { tag: 'simulated' } });
-    p.mask(rect);
+    const all = { ...rect, y: Math.min(rect.y, top), height: Math.max(height, lines.length * small.line) };
+    p.region({ id: 'clock', role: 'text', rect: all, label: 'Date and time', origin: { tag: 'simulated' } });
+    p.mask(all);
+    return all;
+  }
+
+  /** Tabs of one width across the page, each with an icon. */
+  #earlierTabs(p: Painter, d: PageData, a: PageAssets, f: SetupFont): void {
+    const c = this.controller;
+    const { tab: look } = EARLIER;
+    const size = a.picture(look.normal);
+    if (!size) return;
+    const count = c.tabs.length;
+    const step = size.width + (count > 1 ? Math.trunc((d.number('tab', 'room') - count * size.width) / (count - 1)) : 0);
+    c.tabs.forEach((tab, i) => {
+      const r = { x: d.number('tab', 'firstX') + i * step, y: d.number('tab', 'firstY'), width: size.width, height: size.height };
+      const active = i === c.tabBar.index;
+      const hover = !active && p.hovered(`tab:${i}`);
+      p.picture(a.picture(active || hover ? look.active : look.normal), r.x, r.y);
+      const number = EARLIER.tabIcons[i];
+      const icon = number === undefined ? null : (hover ? a.picture(number + EARLIER.hoverIcon) : null) ?? a.picture(number);
+      const gap = icon ? icon.width + look.iconGap : 0;
+      const title = plainText(tab.title);
+      const text = cutText(title, f.font, r.width - gap);
+      const x = r.x + middle(r.width, f.measure(text) + gap);
+      if (icon) p.picture(icon, x, r.y + middle(r.height, icon.height));
+      p.text(f.font, text, x + gap, r.y + middle(r.height, f.line) + f.baseline, active || hover ? d.colour('window', 'text') : d.entry(look.text, d.colour('window', 'text')));
+      p.region({ id: `tab:${i}`, role: 'tab', rect: r, label: title, origin: tab.origin, focused: active }, {
+        click: (button) => { if (button === 0) c.selectTab(i); else this.#right(button); }, cursor: 'pointer',
+      });
+    });
   }
 
   #tabs(p: Painter, d: PageData, a: PageAssets): void {
     const c = this.controller;
     const f = a.font(d.number('window', 'fontSize', 24));
     if (!f) return;
+    if (this.#earlier) { this.#earlierTabs(p, d, a, f); return; }
     const bar = d.rect('tab-bar');
     const height = d.number('tab', 'height');
     let { x } = bar;
@@ -381,6 +480,12 @@ export class GigabyteView implements PackView {
     p.region({ id: 'menu', role: 'region', rect: area, label: plainText(c.page?.title ?? ''), ...withOrigin(d.origin('item-list')) }, {
       wheel: (delta) => { c.list.scrollBy(Math.sign(delta) * 3); }, click: (button) => this.#right(button),
     });
+    if (this.#earlier) {
+      const count = c.list.options.viewport;
+      for (let i = 0; i < count; i++) {
+        p.rect({ x: area.x + inset, y: area.y + i * height, width, height }, d.colour('row', `stripe${(count - i) % 2}`));
+      }
+    }
     p.clip(area, () => {
       for (const { index, top } of c.list.visible()) {
         const row = c.rows[index];
@@ -393,8 +498,9 @@ export class GigabyteView implements PackView {
   #row(p: Painter, d: PageData, a: PageAssets, f: SetupFont, row: PageRow, index: number, r: Rect): void {
     const c = this.controller;
     const focused = index === c.list.index && row.selectable;
-    if (focused) p.rect(r, d.state('row', STATE.active, 'fill') ?? 0);
-    const colour = d.colour('row', row.grayed || !row.visible ? 'grayedText' : focused ? 'selectedText' : row.kind === 'text' ? 'textRowText' : 'text');
+    if (focused && this.#earlier) pictureStrip(p, a, EARLIER.selection, r);
+    else if (focused) p.rect(r, d.state('row', STATE.active, 'fill') ?? 0);
+    const colour = d.colour('row', row.grayed || !row.visible ? 'grayedText' : focused ? 'selectedText' : row.kind === 'subtitle' ? 'textRowText' : 'text');
     const cell = d.number('row', 'cellHeight');
     if (row.kind === 'ref' && !c.opensNothing(row)) {
       const marker = a.picture(FIXED.submenuMarker);
@@ -413,6 +519,10 @@ export class GigabyteView implements PackView {
     const labelX = d.number('row', 'labelX');
     const valueX = d.number('row', 'valueX');
     const value = this.#value(row);
+    if (value !== '' && memoryOf(this.#ctx.session).favourites.some((x) => x.key === row.key)) {
+      const star = a.picture(d.number('row', 'rightMarkerPicture'));
+      if (star) p.picture(star, r.x + valueX - FIXED.starGap - star.width, r.y + middle(cell, star.height));
+    }
     const room = (value === '' ? r.width : valueX - FIXED.cellGap) - labelX;
     const write = (text: string, x: number, size: number, argb: number): void => {
       p.clip({ x: r.x + x, y: r.y, width: size, height: r.height }, () => p.text(f.font, text, r.x + x, top, argb));
@@ -452,7 +562,7 @@ export class GigabyteView implements PackView {
     p.picture(a.picture(FIXED.scrollBar.arrow), r.x, r.y + r.height - r.width, { flipY: true });
     const track = { start: r.y + r.width, length: r.height - 2 * r.width };
     const thumb = scrollThumb(track, list.total(), view, list.scroll, 24);
-    p.rect({ x: r.x + 3, y: thumb.start, width: r.width - 6, height: thumb.length }, d.state('info-panel', 0, 'frame') ?? 0xff808080);
+    p.rect({ x: r.x + 3, y: thumb.start, width: r.width - 6, height: thumb.length }, d.state('info-panel', 0, 'frame') ?? (this.#earlier ? d.entry(EARLIER.accent, 0xffff6400) : 0xff808080));
     p.region({ id: 'scroll-bar', role: 'region', rect: r, label: 'Scroll bar: its look is not read from the file', origin: INFERRED.scrollBar }, {
       press: (_button, _x, y) => { if (y < track.start) list.scrollBy(-1); else if (y >= track.start + track.length) list.scrollBy(1); },
       drag: (_x, y) => { list.scrollTo(scrollFromThumb(track, thumb.length, list.total(), view, y - (thumb.length >> 1))); },
@@ -545,8 +655,55 @@ export class GigabyteView implements PackView {
     if (row.valueOrigin.tag === 'simulated') p.mask({ ...rect, y: rect.y + cards.valueY, height: rect.height - cards.valueY });
   }
 
+  /** Smart Fan, Q-Flash, help and search, each with the picture its record names. */
+  #earlierButtons(p: Painter, d: PageData, a: PageAssets, f: SetupFont): void {
+    const press = (key: string) => (): void => { this.key({ key, shift: false, ctrl: false, alt: false }); };
+    const flash = d.origin('button:A100C103');
+    const list: [id: string, text: { text: string; origin: Origin } | null, suffix: string, name: string, run: () => void][] = [
+      ['A100C104', this.#byNumber(d.number('button:A100C104', 'text')), ' [F6]', 'Smart Fan', press('F6')],
+      ['A100C103', flash ? { text: 'Q-Flash', origin: flash } : null, ' [F8]', 'Q-Flash', press('F8')],
+      ['A100C114', this.#own(d.number('button:A100C114', 'text') & 0x7fff), '', 'Help', press('F1')],
+      ['A100C10C', null, '', 'Search', () => this.controller.run('search')],
+    ];
+    for (const [id, text, suffix, name, run] of list) {
+      const widget = `button:${id}`;
+      if (!d.has(widget, 'x')) continue;
+      const r = d.rect(widget);
+      p.picture(a.picture(p.hovered(widget) ? EARLIER.button.hover : EARLIER.button.normal), r.x, r.y, { width: r.width, height: r.height, filter: 'linear' });
+      const icon = a.picture(d.number(widget, 'picture'));
+      const gap = icon ? icon.width + (text ? 4 : 0) : 0;
+      const label = text ? `${text.text}${suffix}` : '';
+      const shown = cutText(label, f.font, r.width - gap - 4);
+      const x = r.x + middle(r.width, f.measure(shown) + gap);
+      if (icon) p.picture(icon, x, r.y + middle(r.height, icon.height));
+      p.text(f.font, shown, x + gap, r.y + middle(r.height, f.line) + f.baseline, d.colour('window', 'text'));
+      p.region({ id: widget, role: 'button', rect: r, label: label || name, ...withOrigin(text?.origin ?? d.origin(widget)) }, { click: (b) => { if (b === 0) run(); else this.#right(b); }, cursor: 'pointer' });
+    }
+  }
+
+  /** What the earlier theme adds to a page below a tab's own: where one is, and the way back. */
+  #below(p: Painter, d: PageData, a: PageAssets): void {
+    const { path, back } = EARLIER;
+    const f = a.font(d.number('window', 'fontSize', 24));
+    if (f) {
+      const rect = { x: path.x, y: path.y, width: d.number('item-list', 'width'), height: path.height };
+      const text = cutText(this.controller.trail.map((x) => plainText(x).trim()).filter((x) => x !== '').join(path.separator), f.font, rect.width);
+      p.text(f.font, text, rect.x, rect.y + middle(rect.height, f.line) + f.baseline, d.colour('window', 'text'));
+      p.region({ id: 'path', role: 'text', rect, label: text, origin: INFERRED.path });
+    }
+    const [pic, b, text] = [a.picture(back.picture), a.font(back.font), this.#own(back.text)];
+    if (!pic || !b || !text) return;
+    const room = d.rect('theme.window:6');
+    const width = pic.width + back.gap + b.measure(text.text);
+    const x = room.x + middle(room.width, width);
+    p.picture(pic, x, room.y + middle(room.height, pic.height));
+    p.text(b.font, text.text, x + pic.width + back.gap, room.y + middle(room.height, b.line) + b.baseline, p.hovered('back') ? back.hover : d.colour('window', 'text'));
+    p.region({ id: 'back', role: 'button', rect: { x, y: room.y, width, height: room.height }, label: text.text, origin: text.origin }, { click: (button) => { if (button === 0 || button === 2) this.controller.run('back'); }, cursor: 'pointer' });
+  }
+
   #buttons(p: Painter, d: PageData, a: PageAssets): void {
     const f = a.font(FIXED.buttonFont);
+    if (this.#earlier) { if (f) this.#earlierButtons(p, d, a, f); return; }
     const button = (id: string, text: { text: string; origin: Origin } | null, key: string): void => {
       const widget = `button:${id}`;
       if (!d.has(widget, 'x') || !text || !f) return;

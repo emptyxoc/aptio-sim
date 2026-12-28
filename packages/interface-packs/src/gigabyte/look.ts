@@ -18,6 +18,16 @@ export function drawDialog(p: Painter, d: PageData, a: PageAssets, r: Rect, titl
   if (f) p.text(f.font, title, r.x + Math.trunc((r.width - f.measure(title)) / 2), r.y + 26 + f.baseline, d.entry(35, d.colour('window', 'text')));
 }
 
+/** A bar of three pictures: the caps keep their width, the middle fills the rest. */
+export function pictureStrip(p: Painter, a: PageAssets, ids: readonly [number, number, number], r: Rect): void {
+  const [left, centre, right] = ids.map((id) => a.picture(id));
+  if (!left || !centre || !right) return;
+  const cap = Math.min(left.width, r.width >> 1);
+  p.picture(left, r.x, r.y, { width: cap, height: r.height });
+  p.picture(centre, r.x + cap, r.y, { width: r.width - 2 * cap, height: r.height });
+  p.picture(right, r.x + r.width - cap, r.y, { width: cap, height: r.height });
+}
+
 /**
  * Pictures and colour table entries of the theme. Which entry a part takes was found by comparing the table with
  * pictures of the light and the dark theme of a Z890 and an X870 board.
@@ -29,14 +39,7 @@ export function modernLook(d: PageData, a: PageAssets): ModernLook {
   const panel = d.entry(44, 0xff333333);
   const light = luminance(text) < 128;
   const pic = (id: number) => a.picture(id);
-  const strip = (p: Painter, ids: readonly [number, number, number], r: Rect): void => {
-    const [left, centre, right] = ids.map(pic);
-    if (!left || !centre || !right) return;
-    const cap = Math.min(left.width, r.width >> 1);
-    p.picture(left, r.x, r.y, { width: cap, height: r.height });
-    p.picture(centre, r.x + cap, r.y, { width: r.width - 2 * cap, height: r.height });
-    p.picture(right, r.x + r.width - cap, r.y, { width: cap, height: r.height });
-  };
+  const strip = (p: Painter, ids: readonly [number, number, number], r: Rect): void => pictureStrip(p, a, ids, r);
   return {
     text, accent, field, panel,
     onAccent: readable(accent, text), faint: d.entry(9, 0xff808080), fieldText: readable(field, text),

@@ -1,10 +1,10 @@
 # Boards tested
 
-State of 27 December 2026. Each of these 221 BIOS files opens, and every page the menus reach is drawn without a fault. Most looks were
+State of 28 December 2026. Each of these 222 BIOS files opens, and every page the menus reach is drawn without a fault. Most looks were
 checked by eye only; the notes of each interface in this folder say what was compared with pictures of a real screen.
 Two modified files were tested as well and are not listed. The files themselves are not part of this project.
 
-## Gigabyte (56)
+## Gigabyte (57)
 
 | Board | BIOS file | AMI core | Interface |
 |---|---|---|---|
@@ -44,6 +44,7 @@ Two modified files were tested as well and are not listed. The files themselves 
 | X99-UD4-CF | X99UD4.24c | 5.11 | gigabyte-edge |
 | X399 DESIGNARE EX-CF | X399DEX.13a | 5.14 | gigabyte-edge |
 | X670E AORUS MASTER | X670EAORUSMASTER.F9 | 5.26 | gigabyte-classic |
+| X670E AORUS MASTER | X670EAORUSMASTER.F43 | 5.41 | gigabyte-uc2 |
 | X870 AORUS ELITE WIFI7 | X870AELITEWIFI7.F13g | 5.41 | gigabyte-uc2 |
 | X870 AORUS TACHYON ICE | X870ATACHYONICE.F10 | 5.41 | gigabyte-uc2 |
 | Z68X-UD3H-B3 | Z68XUD3H.U1n | 4.06 | gigabyte-z77 |

@@ -122,3 +122,27 @@ describe.skipIf(!hasImage('gb-soc-force-x04'))('gb-soc-force-x04 against a pictu
     expect(d.value('Spread Spectrum Control')).toBe('Auto');
   });
 });
+
+describe.skipIf(!hasImage('gb-x670e-master-f43'))('X670E AORUS MASTER F43: a theme of 2023 in the engine of 2025', () => {
+  it('has the tabs, buttons and mode tabs of that theme', async () => {
+    const d = drive(await loadModel('gb-x670e-master-f43'));
+    expect(d.pack.family).toBe('gigabyte-uc2');
+    expect(d.labels('tab')).toEqual(['Favorites (F11)', 'Tweaker', 'Settings', 'System Info', 'Boot', 'Save & Exit']);
+    expect(d.all().filter((r) => r.role === 'tab').map((r) => r.rect.x)).toEqual([40, 352, 664, 976, 1288, 1600]);
+    expect(d.all().filter((r) => r.id.startsWith('button:')).map((r) => r.label)).toEqual(['Smart Fan 6 [F6]', 'Q-Flash [F8]', 'Help (F1)', 'Search']);
+    expect(d.all().some((r) => r.id.startsWith('icon:'))).toBe(false);
+    expect(d.all().find((r) => r.id === 'mode:easy')?.rect.x).toBe(876);
+    expect(d.all().find((r) => r.id === 'back')).toBeUndefined();
+    d.key('F2');
+    expect(d.all().some((r) => r.id === 'easy')).toBe(true);
+  }, 60_000);
+
+  it('shows the way back in a submenu', async () => {
+    const d = drive(await loadModel('gb-x670e-master-f43'));
+    d.key('ArrowRight', 'ArrowRight', 'ArrowDown', 'Enter');
+    expect(d.all().find((r) => r.id === 'path')?.label).toBe('Settings \\ IO Ports');
+    expect(d.all().find((r) => r.id === 'back')?.label).toBe('Back');
+    d.key('Escape');
+    expect(d.all().find((r) => r.id === 'back')).toBeUndefined();
+  }, 60_000);
+});

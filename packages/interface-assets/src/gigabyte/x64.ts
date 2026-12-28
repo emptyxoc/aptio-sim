@@ -347,6 +347,8 @@ export function traceFunction(r: ByteReader, pe: PeImage, fn: { start: number; e
     } else if (op === 0x3b || op === 0x39) {
       const m = load(i, next, size);
       flags = op === 0x3b ? { a: regs[i.reg]!, b: m, reg: i.reg } : { a: m, b: regs[i.reg]!, reg: i.mod === 3 ? i.rm : -1 };
+      const constant = regs[i.reg]!;
+      if (op === 0x39 && i.mod !== 3 && typeof constant === 'number') trace.compares.push(compared = { at, of: m, to: constant, cond: null });
     } else if (op === 0x85) {
       flags = i.mod === 3 && i.reg === i.rm ? { a: regs[i.reg]!, b: 0, reg: i.reg } : null;
     } else if (op === 0x38 || op === 0x3a || op === 0x80 || op === 0x84 || op === 0xa8 || op === 0x3c || op === 0xf6) {

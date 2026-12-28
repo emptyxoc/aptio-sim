@@ -2,7 +2,7 @@
 
 Advanced Mode at 1920 x 1080, drawn from the records of `extractGigabyte()` ([assets-gigabyte.md](assets-gigabyte.md)) in the theme the board starts with. Positions and colours come from the code and data of the image. **Nothing was compared pixel by pixel with a real screen.** `finished` is false, `verifiedBoards` is empty.
 
-Boards: X870 AORUS TACHYON ICE, X870 AORUS ELITE WIFI7, Z890 AORUS TACHYON DUO X ICE, Z890 AORUS MASTER AI TOP. Smart Fan 6, SPD Info and Q-Flash:
+Boards: X870 AORUS TACHYON ICE, X870 AORUS ELITE WIFI7, Z890 AORUS TACHYON DUO X ICE, Z890 AORUS MASTER AI TOP, X670E AORUS MASTER F43. Smart Fan 6, SPD Info and Q-Flash:
 [pack-gigabyte-windows.md](pack-gigabyte-windows.md). Easy Mode, favourites, profiles and the language list: `gigabyte-windows/easy.ts`,
 `shared/extras.ts`.
 
@@ -24,10 +24,30 @@ Addresses are RVAs in `CoolGUIDxe` of the X870 AORUS TACHYON ICE F10.
 | Every letter's width is cut to whole pixels, no kerning; a space is half the letter size, and measuring counts one pixel more for it | the same |
 | Line step = ascender + line gap, cut | the same |
 | Button text in size 20, centred | 22de7 to 22e82 |
-| Date in size 24, then the time in size 48 at 4 pixels after it, both centred in a 52 pixel window | 32f9e to 33082 |
+| Date and, below it, the day of the week in size 24, then the time in size 48 at 4 pixels after it, both centred in a 52 pixel window | 32f9e to 33082 |
+| Headings take table colour 111. The code gives it to one row type; that this is the heading follows from the manual's pictures | 467ec |
+| Star of a favourite: picture 0x350, right edge 8 before the value | 467ec |
 | Date and time values stand in square brackets, all other values do not | 6de18, 6dee6; no brackets in the option builder 58ee4 |
 | Fourth header button at 1505, 16 | header code, not in the records |
 | Lower scroll arrow is the upper one mirrored | 5c2d to 5cb9 |
+
+## Themes of 2023 in this engine
+
+X670E AORUS MASTER F43 and Z890 AORUS MASTER AI TOP F21b start with `ThemeAorus2023` (record version 21). The engine draws another page for versions 21 to 30. Addresses are from the F43.
+
+| Part | Evidence |
+|---|---|
+| Starts with version 21, else with the first theme | 12133 to 12169 |
+| Six tabs as wide as picture 0x41e, spread over 1840 pixels from x 40, y 108; active and hovered 0x41f | 336f4 |
+| Four buttons: Smart Fan (icon 0x835), Q-Flash (0x833), Help (0x83d), search (0x83c) at y 952 | 334b0 |
+| No icons in the header; mode tabs at 876 and 876 + 373 | 5aa44, 5a814 |
+| Rows striped ff1f1f1f and ff0f0f0f: metric 18 is one number of 64 bits | theme |
+| Marker and label two columns further right when metric 23 is set | 45f2a |
+| Chosen row: pictures 0x42c, 0x42d, 0x42e | theme |
+| "Back" with picture 0x448, centred in theme rectangle 6 | 1d71c, 34aae |
+| Title of a window on picture 0x505 at 708, 29, size 30 | 1a3f4 |
+
+Compared by eye with pictures in Gigabyte's BIOS manual of the AMD 600 series (261019). Most of them show the engine before this one, which has other letters and rows of 31 pixels. The path line above the list is taken from the one picture with the newer letters and is tagged inferred. Not drawn: the current values right of a setting. The favourites page starts empty; in the manual it has entries.
 
 ## Inferred (tagged so in the app)
 

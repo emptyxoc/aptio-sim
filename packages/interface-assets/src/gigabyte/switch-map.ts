@@ -4,11 +4,12 @@ import type { ByteReader } from '../common/index.ts';
  * Recovers the table behind a compiled `switch (id) { case X: return Y; }` whose argument is in ECX.
  * Static analysis only: both sides of every branch are followed and nothing is computed from inputs.
  * Seen in the Gigabyte theme modules (MSVC, compare tree with `sub ecx, n; je`).
+ * `wide` gets the results of 64 bits (`movabs rax`), low half first; they are not in the table.
  * Anything outside that pattern ends the path, so an unknown shape gives a short or empty table.
  */
-export function readSwitchTable(r: ByteReader, start: number, end: number, maxSteps = 40_000): Map<number, number> {
+export function readSwitchTable(r: ByteReader, start: number, end: number, maxSteps = 40_000, wide?: Map<number, [number, number]>): Map<number, number> {
   const table = new Map<number, number>();
-  interface Path { pc: number; sub: number; edx: number | null; eax: number | null; known: number | null; cmp: number | null; depth: number }
+  interface Path { pc: number; sub: number; edx: number | null; eax: number | null; high?: number; known: number | null; cmp: number | null; depth: number }
   const queue: Path[] = [{ pc: start, sub: 0, edx: null, eax: null, known: null, cmp: null, depth: 0 }];
   const seen = new Set<string>();
   const i8 = (o: number): number => (r.u8(o) << 24) >> 24;
@@ -27,6 +28,7 @@ export function readSwitchTable(r: ByteReader, start: number, end: number, maxSt
       const b1 = has(2) ? r.u8(at + 1) : 0;
       if (b0 === 0x33 && b1 === 0xc0) { p.eax = 0; p.pc += 2; continue; }
       if (b0 === 0xb8 && has(5)) { p.eax = r.u32(at + 1); p.pc += 5; continue; }
+      if (b0 === 0x48 && b1 === 0xb8 && has(10)) { p.eax = r.u32(at + 2); p.high = r.u32(at + 6); p.pc += 10; continue; }
       if (b0 === 0xba && has(5)) { p.edx = r.u32(at + 1); p.pc += 5; continue; }
       if (b0 === 0x3b && b1 === 0xca) { p.cmp = p.edx; p.pc += 2; continue; }
       if (b0 === 0x83 && b1 === 0xf9 && has(3)) { p.cmp = i8(at + 2); p.pc += 3; continue; }
@@ -53,7 +55,8 @@ export function readSwitchTable(r: ByteReader, start: number, end: number, maxSt
       if (b0 === 0xeb && has(2)) { p.pc += 2 + i8(at + 1); continue; }
       if (b0 === 0xe9 && has(5)) { p.pc += 5 + r.i32(at + 1); continue; }
       if (b0 === 0xc3) {
-        if (p.known !== null && p.eax !== null && !table.has(p.known)) table.set(p.known, p.eax);
+        if (p.known !== null && p.eax !== null && p.high !== undefined) { if (!wide?.has(p.known)) wide?.set(p.known, [p.eax, p.high]); }
+        else if (p.known !== null && p.eax !== null && !table.has(p.known)) table.set(p.known, p.eax);
         break;
       }
       let cond = -1;
