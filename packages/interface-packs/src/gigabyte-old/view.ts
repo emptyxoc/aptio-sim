@@ -1,10 +1,11 @@
-import type { InterfaceResources, KeyInput, Origin, PackContext, PackView, PageRow, PointerInput, Rect } from '@aptio/contracts';
+import type { InterfaceResources, KeyInput, Origin, PackContext, PackView, PageRow, PointerInput, Rect, TabInfo } from '@aptio/contracts';
 import type { Painter, Picture, SetupTexts } from '@aptio/renderer';
 import { BitmapFont, DoubleClick, PictureCache, Scene, SetupController, consoleFontData, cutText, formatNumber, plainText, scrollFromThumb, scrollThumb, wrapText } from '@aptio/renderer';
 import type { TseStrings } from '../ami-text/strings.ts';
 import { readTseStrings } from '../ami-text/strings.ts';
 import { KEY_MAP, NOT_DRAWN, notDrawn } from '../gigabyte/profile.ts';
 import { SetupExtras } from '../shared/extras.ts';
+import { inTabOrder, readTabEntries } from '../shared/gigabyte-tabs.ts';
 import { Dialogs } from '../shared/dialogs.ts';
 import type { ClassicKit, FlashTexts } from '../gigabyte-windows/classic.ts';
 import { ClassicFanWindow, ClassicFlashWindow, ClassicSpdWindow, classicDialog, dialogRoom } from '../gigabyte-windows/classic.ts';
@@ -81,7 +82,7 @@ function asInImage(resources: InterfaceResources, design: OldLayout): OldLayout 
   return x === undefined || y === undefined || !width || !height ? own : { ...own, logo: { ...own.logo, rect: part(x, y, width, height) } };
 }
 
-/** The manuals of the 100 to 400 series show this order; AMD images list M.I.T. near the end and call the second page Main. */
+/** For a file without a readable tab bar: the order in the manuals of the 100 to 400 series. */
 const TAB_ORDER = ['m.i.t.', 'system', 'main', 'bios', 'peripherals', 'chipset', 'power', 'security', 'save & exit'];
 function inManualOrder<T extends { title: string }>(tabs: T[]): T[] {
   const rank = (t: T): number => TAB_ORDER.indexOf(t.title.trim().toLowerCase().replace(/^m\.i\.t$/, 'm.i.t.'));
@@ -144,7 +145,8 @@ export class GigabyteOldView implements PackView {
     this.#language = ctx.session.language;
     this.#strings = readTseStrings(ctx.session.model, this.#language);
     this.#extras = new SetupExtras(ctx, () => this.controller);
-    this.controller = new SetupController(ctx, { pageFilter: this.#extras.pageFilter, keyMap: KEY_MAP, viewport: this.#grid.rows, popupViewport: 18, ...(layout.look === 'edge' ? { tabFilter: inManualOrder } : {}), texts: this.#texts(), onActivate: (row, c) => {
+    const bar = readTabEntries(ctx.resources);
+    this.controller = new SetupController(ctx, { pageFilter: this.#extras.pageFilter, keyMap: KEY_MAP, viewport: this.#grid.rows, popupViewport: 18, ...(layout.look === 'edge' ? { tabFilter: (tabs: TabInfo[]) => inTabOrder(tabs, bar, ctx.session.model, ctx.session.language) ?? inManualOrder(tabs) } : {}), texts: this.#texts(), onActivate: (row, c) => {
       const kind = row.kind === 'ref' && !row.target && !row.grayed ? windowOf(c.englishPrompt(row) ?? row.prompt) : null;
       return kind !== null ? this.#openWindow(kind) : this.#extras.activate(row, c);
     } });

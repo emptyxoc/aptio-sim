@@ -7,6 +7,7 @@ export { createRowIndex } from './rows.ts';
 export type { RowIndex, RowInfo } from './rows.ts';
 export { applySettingEffects, EFFECT_RULES } from './effects.ts';
 export type { EffectName, EffectOptions, EffectRule } from './effects.ts';
+export { asrockMemory } from './asrock-memory.ts';
 export { asusLines } from './asus-lines.ts';
 export { createMachineBytes } from './machine.ts';
 export type { MachineByte } from './machine.ts';

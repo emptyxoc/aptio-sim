@@ -29,6 +29,14 @@ export function readSkin(resources: InterfaceResources): Skin | null {
   if (!pack) return null;
   const parts = new Map(resources.pictures.filter((p) => p.packId === pack.id).map((p) => [p.index, p.id]));
   const colours = resources.colours.filter((c) => c.widget === 'gigabyte/skin').sort((a, b) => Number(a.property) - Number(b.property)).map((c) => c.argb);
+  const areas = readAreas(resources);
+  if (colours.length !== 16 || !areas) return null;
+  if (![PART.background, PART.tabs, PART.button, PART.frame, PART.bar].every((n) => parts.has(n))) return null;
+  return { parts, colours, areas };
+}
+
+/** Areas of the page, from AMITSE's table. */
+export function readAreas(resources: InterfaceResources): Skin['areas'] | null {
   const records = resources.geometry.filter((g) => g.page === 'gigabyte/skin');
   const area = (widget: string): Area | null => {
     const own = records.filter((g) => g.widget === widget);
@@ -37,7 +45,6 @@ export function readSkin(resources: InterfaceResources): Skin | null {
     return first ? { column: value('column'), row: value('row'), columns: value('columns'), rows: value('rows'), colour: value('colour') & 15, origin: first.origin } : null;
   };
   const [tabs, list, help, keys, footer] = ['tabs', 'list', 'help', 'keys', 'footer'].map(area);
-  if (colours.length !== 16 || !tabs || !list || !help || !keys || !footer) return null;
-  if (![PART.background, PART.tabs, PART.button, PART.frame, PART.bar].every((n) => parts.has(n))) return null;
-  return { parts, colours, areas: { tabs, list, help, keys, footer } };
+  if (!tabs || !list || !help || !keys || !footer) return null;
+  return { tabs, list, help, keys, footer };
 }

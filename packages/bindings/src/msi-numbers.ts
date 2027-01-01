@@ -16,8 +16,19 @@ interface Limit { min: number; max: number; below: number; threshold: number; ab
 
 type Tables = Map<string, Map<string, GeometryRecord>>;
 
+/** What the setup asks the running machine for. */
+export interface MsiMachine {
+  ddr4: boolean;
+  /** MHz; volts. */
+  baseMHz: number;
+  lowestMHz: number;
+  vcore: number | null;
+}
+type Ask = () => MsiMachine;
+const NO_MACHINE: MsiMachine = { ddr4: false, baseMHz: 0, lowestMHz: 0, vcore: null };
+
 /** `key` of a question to the way MSI's setup writes, types and steps its number. */
-export function createMsiEntries(model: FirmwareModel, ddr4: () => boolean = () => false): (key: string) => NumberEntry | null {
+export function createMsiEntries(model: FirmwareModel, ask: Ask = () => NO_MACHINE): (key: string) => NumberEntry | null {
   const setups = new Map<string, Tables>();
   for (const g of model.resources.geometry) {
     const page = String(g.page);
@@ -36,7 +47,7 @@ export function createMsiEntries(model: FirmwareModel, ddr4: () => boolean = () 
   // A small store of another driver can carry the same name.
   const main = model.varStores.reduce<{ guid: string; size: number } | null>((best, v) => (v.name === 'Setup' && v.size > (best?.size ?? 0) ? v : best), null)?.guid;
   const names = new Map(model.varStores.filter((v) => v.name !== 'Setup' || v.guid === main).map((v) => [v.id, v.name]));
-  for (const set of model.formSets) addSet(set, names, tablesOf(set, names, [...setups.values()]), made, ddr4);
+  for (const set of model.formSets) addSet(set, names, tablesOf(set, names, [...setups.values()]), made, ask);
   return (key) => made.get(key) ?? null;
 }
 
@@ -50,7 +61,7 @@ function tablesOf(set: FormSet, names: Map<string, string>, all: Tables[]): Tabl
   return all.reduce((best, t) => (score(t) > score(best) ? t : best));
 }
 
-function addSet(set: FormSet, names: Map<string, string>, tables: Tables, made: Map<string, NumberEntry>, ddr4: () => boolean): void {
+function addSet(set: FormSet, names: Map<string, string>, tables: Tables, made: Map<string, NumberEntry>, ask: Ask): void {
   const head = (tables.get('flags') ?? tables.get('volts') ?? tables.get('low'))?.values().next().value;
   if (!head) return;
   const amd = tables.has('flags');
@@ -69,11 +80,11 @@ function addSet(set: FormSet, names: Map<string, string>, tables: Tables, made: 
     const tenths = asked('volts-q');
     const own = asked('auto-q');
     const limit = volts || clock || auto ? readLimit(tables.get('limits')?.get(at)) : null;
-    made.set(q.key, amd && flags ? flagEntry(field(flags), flags, of('list'), of('range'))
+    made.set(q.key, amd && flags ? flagEntry(field(flags), flags, of('list'), of('range'), of('start'), of('floor'), ask)
       : tenths ? stepVoltEntry(field(tenths), tenths) : own ? ownEntry(field(own)) : low ? timingEntry(field(low), low.value)
       : volts ? voltEntry(field(volts), limit)
         : clock ? clockEntry(field(clock), clock.value, limit)
-          : auto ? autoEntry(field(auto), limit, fixedValues(of('fixed'), of('fixed-ddr4'), ddr4)) : plainEntry(field(undefined)));
+          : auto ? autoEntry(field(auto), limit, fixedValues(of('fixed'), of('fixed-ddr4'), () => ask().ddr4)) : plainEntry(field(undefined)));
   }
 }
 
@@ -125,13 +136,14 @@ function plainEntry(f: Field): NumberEntry {
 
 // ---- AMD
 
-function flagEntry(f: Field, record: GeometryRecord, listed: GeometryRecord | undefined, ranged: GeometryRecord | undefined): NumberEntry {
+function flagEntry(f: Field, record: GeometryRecord, listed: GeometryRecord | undefined, ranged: GeometryRecord | undefined, started: GeometryRecord | undefined, floor: GeometryRecord | undefined, ask: Ask): NumberEntry {
   const flags = record.value;
   const decimals = flags & 0xf;
   const digits = (flags >>> 4) & 0xf;
   const auto = (flags & 0x100) !== 0;
   const [lowest = '', highest = '', up = '', down = ''] = (record.text ?? '').split(',');
-  const min = Number(lowest);
+  const least = Number(lowest);
+  const lowestOf = (): number => (floor ? Math.max(least, ask().lowestMHz) : least);
   const max = highest === '' || Number(highest) === 0xffff_ffff ? NONE : Number(highest);
   const above = Number(up) || 1;
   const under = Number(down) || 1;
@@ -145,6 +157,7 @@ function flagEntry(f: Field, record: GeometryRecord, listed: GeometryRecord | un
 
   /** Brings a typed number to the grid of its steps, if the record asks for it. */
   const round = (v: number): number => {
+    const min = lowestOf();
     if ((!roundUp && !roundDown) || v === f.standard) return v;
     let from = 0;
     let grid = under;
@@ -159,6 +172,7 @@ function flagEntry(f: Field, record: GeometryRecord, listed: GeometryRecord | un
     return rest === 0 ? v : roundUp ? v + grid - rest : v - rest;
   };
   const settle = (typed: number): number | null => {
+    const min = lowestOf();
     let v = round(typed);
     if (v !== f.standard) {
       if (min !== 0 && v < min) v = min;
@@ -181,9 +195,17 @@ function flagEntry(f: Field, record: GeometryRecord, listed: GeometryRecord | un
     }
     return now;
   };
+  /** Where + and - begin while the field shows "Auto" (X399). The code works in 1/10000 V with 6.25 mV for each step of the VID. */
+  const start = (): number => {
+    if (!started || !auto) return f.standard;
+    const { baseMHz, vcore } = ask();
+    const v = started.text === 'ratio' ? baseMHz : started.text === 'vid' ? (vcore === null ? 0 : Math.floor(Math.round(vcore / 0.00625) * 62.5)) : started.value;
+    return v || f.standard;
+  };
   const step = (value: number, d: 1 | -1): number => {
-    const was = value === f.standard;
-    let v = value;
+    const min = lowestOf();
+    let v = value === f.standard ? start() : value;
+    const was = v === f.standard;
     if (min !== 0 && v < min) v = min;
     else if (max !== NONE && v > max) v = max;
     if (d > 0) {

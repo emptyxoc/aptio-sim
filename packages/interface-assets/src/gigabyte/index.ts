@@ -7,10 +7,13 @@ import { advancedPages } from './advanced-page.ts';
 import { readBoard3d } from './board3d.ts';
 import type { GigabyteOptions, LoadedLibrary, LoadedTheme } from './advanced-page.ts';
 import { looksLikeWindowLibrary, readPageLayout } from './page-layout.ts';
+import { FLAT_PAGE, readFlat } from './flat.ts';
 import { listResources, readPe } from './pe.ts';
 import { readNumberTexts, readPanelForm } from './setup-data.ts';
+import { readTimingLimits } from './timing-limits.ts';
 import { readGrid, readSheetFile } from './sheets.ts';
 import { SKIN_PAGE, readSkinAreas, readSkinFile, readSkinPalette } from './skin.ts';
+import { readTabBar } from './tabs.ts';
 import { findThemeRecord } from './theme.ts';
 import type { ThemeRecord } from './theme.ts';
 
@@ -21,6 +24,8 @@ export { NUMBER_TEXT_PAGE, PANEL_PAGE } from './setup-data.ts';
 export { GRID_PAGE } from './sheets.ts';
 export { BOARD3D_ROLE } from './board3d.ts';
 export { SKIN_PAGE } from './skin.ts';
+export { FLAT_PAGE } from './flat.ts';
+export { TABS_PAGE } from './tabs.ts';
 
 /** CoolGUIDxe, the interface engine: Z170 to 800 series, and the Z97 generation. */
 const ENGINES = ['3B87CD35-0D65-415E-8B35-0DDADA13F30E', '10A0D4D6-BB54-48E1-919F-78D3074A787F'];
@@ -61,7 +66,14 @@ export function extractGigabyte(modules: FirmwareModule[], options: GigabyteOpti
         if (theme) themes.push(theme);
         out.geometry.push(...readSkinAreas(m, s.data));
         if (!out.colours.some((c) => c.widget === SKIN_PAGE)) out.colours.push(...readSkinPalette(m, s.data));
-        if (ENGINES.includes(m.guid)) out.geometry.push(...readGrid(m, s.data));
+        if (ENGINES.includes(m.guid)) {
+          out.geometry.push(...readGrid(m, s.data), ...readTabBar(m, s.data));
+          if (!out.colours.some((c) => c.widget === FLAT_PAGE)) {
+            const flat = readFlat(m, s.data);
+            out.geometry.push(...flat.geometry);
+            out.colours.push(...flat.colours);
+          }
+        }
         if (libraries.length < 2 && looksLikeWindowLibrary(s.data)) {
           const r = new ByteReader(s.data);
           const pe = readPe(r);
@@ -73,6 +85,7 @@ export function extractGigabyte(modules: FirmwareModule[], options: GigabyteOpti
       }
     });
   }
+  out.geometry.push(...readTimingLimits(modules));
   const pages = advancedPages(libraries, themes, options);
   out.geometry.push(...pages.geometry);
   out.colours.push(...pages.colours);

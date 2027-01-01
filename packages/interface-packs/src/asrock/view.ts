@@ -333,6 +333,8 @@ export class AsrockView implements PackView {
       const width = back?.width ?? Math.trunc(bar.width / Math.max(1, c.tabs.length));
       const r = { x, y: bar.y, width, height: bar.height };
       if (back) p.picture(back, r.x, r.y);
+      const hover = s.number('colour.tabHover', this.#focus(s).text);
+      const colour = active ? s.number('colour.tabActive', hover) : state ? hover : s.number('colour.tabText', this.#ink);
       const title = plainText(tab.title).trim();
       const icon = this.#picture(s, `tabIcon:${i}${state}`);
       const used = f.font.width(title) + (icon ? icon.width + 3 : 0);
@@ -341,7 +343,7 @@ export class AsrockView implements PackView {
         p.picture(icon, at, r.y + Math.trunc((bar.height - icon.height) / 2) + down);
         at += icon.width + 3;
       }
-      this.#write(p, f, title, at, r.y + Math.trunc((bar.height - f.size) / 2) + down, width, active ? s.number('colour.tabActive', this.#focus(s).text) : this.#ink);
+      this.#write(p, f, title, at, r.y + Math.trunc((bar.height - f.size) / 2) + down, width, colour);
       p.region({ id, role: 'tab', rect: r, label: title, origin: tab.origin, focused: active }, {
         click: (button) => { if (button === 0) c.selectTab(i); else this.#right(button); }, cursor: 'pointer',
       });

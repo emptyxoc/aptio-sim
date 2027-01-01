@@ -53,16 +53,15 @@ export function identify(image: FirmwareImage): { identity: FirmwareIdentity; in
   const maker = smbiosText(board, 4) ?? smbiosText(system, 4) ?? asus?.value.vendor ?? null;
   const vendor = vendorOf(maker);
 
-  // SMBIOS first. Gigabyte leaves the version out there and writes it into the sign-on text. ASRock keeps AMI's own
-  // text there, which is the core version: "5.41", or "4.6.5" on core 4.06.
+  // SMBIOS first, except on ASRock, where the board's own block is what its driver shows. Gigabyte leaves the version out of
+  // SMBIOS and writes it into the sign-on text.
   const smbVersion = smbiosText(bios, 5);
   const asrock = vendor === 'asrock' ? readAsrockBlock(image) : null;
   const signVersion = /\bVer(?:sion)?:\s*(\S+)/i.exec(vendorText)?.[1];
-  if (smbVersion && !/^4\.6\.\d$/.test(smbVersion) && smbVersion !== fid?.value.core) {
+  if (asrock) {
+    identity.biosVersion = found(asrock.value.version, 'high', 'ASRock board block ($CN1368$)', asrock.moduleGuid, asrock.offset);
+  } else if (smbVersion && !/^4\.6\.\d$/.test(smbVersion) && smbVersion !== fid?.value.core) {
     identity.biosVersion = found(smbVersion, 'high', 'SMBIOS defaults, BIOS information', smb, bios!.offset);
-  } else if (asrock) {
-    const agrees = asrock.value.date === isoDate(smbiosText(bios, 8));
-    identity.biosVersion = found(asrock.value.version, agrees ? 'high' : 'medium', 'ASRock board block ($CN1368$)', asrock.moduleGuid, asrock.offset);
   } else if (vendor === 'asrock' && fid && /^\d+\.\d+$/.test(fid.value.project)) {
     // Right on the three Intel boards seen, except for a letter at the end: 1.12D has 01.12.
     identity.biosVersion = found(fid.value.project.replace(/^0+(?=\d)/, ''), 'medium', `${fidSource}, project version`, fid.moduleGuid, fid.offset, 'asrock-project-version');
@@ -76,7 +75,8 @@ export function identify(image: FirmwareImage): { identity: FirmwareIdentity; in
 
   const smbDate = isoDate(smbiosText(bios, 8));
   const signDate = isoDate(vendorText);
-  if (smbDate) identity.biosDate = found(smbDate, 'high', 'SMBIOS defaults, BIOS information', smb, bios!.offset);
+  if (asrock) identity.biosDate = found(asrock.value.date, 'high', 'ASRock board block ($CN1368$)', asrock.moduleGuid, asrock.offset);
+  else if (smbDate) identity.biosDate = found(smbDate, 'high', 'SMBIOS defaults, BIOS information', smb, bios!.offset);
   else if (signDate && signOn) identity.biosDate = found(signDate, 'high', 'AMI sign-on text', signOn.moduleGuid, signOn.offset);
   else if (fid?.value.built) identity.biosDate = found(fid.value.built.slice(0, 10), 'medium', `${fidSource}, build time`, fid.moduleGuid, fid.offset, 'build-date-as-bios-date');
 

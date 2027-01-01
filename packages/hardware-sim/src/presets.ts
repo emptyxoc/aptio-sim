@@ -202,7 +202,7 @@ const FIRST: readonly HardwarePreset[] = [
     cooling: cooling(34, 30, true),
   }),
   build({
-    id: 'x570-5950x', label: 'Ryzen 9 5950X, 32 GB DDR4-3600 (AM4)', socket: 'AM4', chipsets: [/^(X[345]70|B[345]50|A[35]20)$/i],
+    id: 'x570-5950x', label: 'Ryzen 9 5950X, 32 GB DDR4-3600 (AM4)', socket: 'AM4', chipsets: [/^(X[345]70|B[345]50|A[35]20|[XA]300M?)$/i],
     cpu: '5950x', kit: 'ddr4_3600n', slotCount: 4, modules: 2, board: { manufacturer: 'ASRock', model: 'X570 Taichi', revision: '', chipset: 'X570', lanMac: MAC },
     temps: { cpu: 42, board: 31, chipset: 55, vrm: 43 }, volts: { vcore: 1.424, soc: 1.1, vddg: 0.95, vddp: 0.9 },
     storage: [drive('n1', 'samsung980pro', 'M2_1', WINDOWS), drive('d2', 'samsung870evo', 'SATA3_1'), drive('d3', 'seagate4tb', 'SATA3_2')],

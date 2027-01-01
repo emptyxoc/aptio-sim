@@ -95,6 +95,8 @@ function decide(files: Map<string, FirmwareModule>, modules: FirmwareModule[], v
     const full = sizes.has('1920x1080');
     const evidence = [note(GB_COOLGUI, 'CoolGUIDxe, Gigabyte interface engine, no theme drivers')];
     if (pack) evidence.push(note(GB_PICTURES, full ? 'Picture pack with 1920x1080 backgrounds' : 'Picture pack without full-screen backgrounds'));
+    // H170N-WIFI: one 1024x768 page and seven tab pictures; the text setup draws on them.
+    if (sizes.has('1024x768') && sizes.has('146x52')) return { vendor: 'gigabyte', family: 'gigabyte-flat', familyLabel: 'Gigabyte Classic Mode, grey design (100 series)', confidence: 'medium', evidence };
     // Z170X: pages made for 1024x576; the 1920x1080 pictures there belong to other screens.
     if (sizes.has('1024x576')) return { vendor: 'gigabyte', family: 'gigabyte-edge', familyLabel: 'Gigabyte Advanced Mode (100 series)', confidence: 'medium', evidence };
     return full

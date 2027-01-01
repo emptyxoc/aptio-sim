@@ -55,6 +55,15 @@ describe('identity', () => {
     const am5 = identify(image([mod(FID, join(firmwareId(), block)), table])).identity;
     expect(am5.board.value).toBe('X870E Taichi');
     expect(am5.biosVersion).toMatchObject({ value: '4.70', confidence: 'high' });
+    // P, 4.20, G; and a closing "0" is not shown.
+    const version = (bytes: number[], file = FID): string | null => {
+      const other = Uint8Array.from(block);
+      other.set(bytes, 0x2a);
+      return identify(image([mod(FID, firmwareId()), mod(file, other), table])).identity.biosVersion.value;
+    };
+    expect(version([0x50, 4, 20, 0x47])).toBe('P4.20G');
+    expect(version([0x50, 2, 10, 0x30], '125941FA-0000-0000-0000-000000000000')).toBe('P2.10');
+    expect(version([0x07, 2, 10, 0x30])).not.toContain('2.10');
     const intel = identify(image([mod(FID, firmwareId(['05', '41'], ['03', '40'])), table])).identity;
     expect(intel.biosVersion).toMatchObject({ value: '3.40', confidence: 'medium', origin: { tag: 'inferred', rule: 'asrock-project-version' } });
   });

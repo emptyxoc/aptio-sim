@@ -23,7 +23,7 @@ const SIX_TABS: Origin = { tag: 'inferred', rule: 'gigabyte-skin-tabs-without-ch
 /** The first and the last tab are one cell wider than the others. */
 const TAB = { width: 21, height: 100, count: 6 };
 /** Lines of the F9 window: labels of the Setup driver and what stands beside them. */
-const ABOUT: [RegExp, (ctx: PackContext) => string | null][] = [
+export const ABOUT: [RegExp, (ctx: PackContext) => string | null][] = [
   [/^(?:M\/B|Model Name)$/, ({ identity }) => identity.board.value ?? null],
   [/^BIOS Version$/, ({ identity }) => identity.biosVersion.value ?? null],
   [/^BIOS Date$/, ({ identity }) => flashDate(identity)],
@@ -454,19 +454,7 @@ export class GigabyteSkinView implements PackView {
     if (row.valueOrigin.tag === 'simulated' || row.kind === 'date' || row.kind === 'time') p.mask(rect);
   }
 
-  #value(row: PageRow): string {
-    const v = row.value;
-    const c = this.controller;
-    if ((row.kind === 'date' || row.kind === 'time') && Array.isArray(v) && v.length >= 3) {
-      const parts = row.key === c.focused?.key && c.dateTime ? c.dateTime.parts : v;
-      const [a, b, d] = [Number(parts[0]), Number(parts[1]), Number(parts[2])];
-      return row.kind === 'time' ? `[${two(a)}:${two(b)}:${two(d)}]` : `[${this.#strings.weekdays[weekday(a, b, d)] ?? ''} ${two(b)}/${two(d)}/${String(a).padStart(4, '0')}]`;
-    }
-    if (row.kind === 'checkbox') return v === true || v === 1 ? this.#strings.enabled : this.#strings.disabled;
-    if (row.kind === 'numeric' && row.valueText === '' && typeof v === 'number') return formatNumber(v, row.question?.radix ?? 'dec');
-    if (row.kind === 'orderedList' && Array.isArray(v)) return v.map((k) => row.options?.find((o) => o.value === k)?.text ?? String(k)).join(', ');
-    return plainText(row.valueText).replaceAll('\n', ' ').trim();
-  }
+  #value(row: PageRow): string { return rowValue(row, this.controller, this.#strings); }
 
   #scrollBar(p: Painter): void {
     const { list } = this.controller;
@@ -566,15 +554,29 @@ export class GigabyteSkinView implements PackView {
   #right(button: number): void { if (button === 2) this.controller.run('back'); }
 }
 
+/** The text of a row's value, as the setup writes it. */
+export function rowValue(row: PageRow, c: SetupController, strings: TseStrings): string {
+  const v = row.value;
+  if ((row.kind === 'date' || row.kind === 'time') && Array.isArray(v) && v.length >= 3) {
+    const parts = row.key === c.focused?.key && c.dateTime ? c.dateTime.parts : v;
+    const [a, b, d] = [Number(parts[0]), Number(parts[1]), Number(parts[2])];
+    return row.kind === 'time' ? `[${two(a)}:${two(b)}:${two(d)}]` : `[${strings.weekdays[weekday(a, b, d)] ?? ''} ${two(b)}/${two(d)}/${String(a).padStart(4, '0')}]`;
+  }
+  if (row.kind === 'checkbox') return v === true || v === 1 ? strings.enabled : strings.disabled;
+  if (row.kind === 'numeric' && row.valueText === '' && typeof v === 'number') return formatNumber(v, row.question?.radix ?? 'dec');
+  if (row.kind === 'orderedList' && Array.isArray(v)) return v.map((k) => row.options?.find((o) => o.value === k)?.text ?? String(k)).join(', ');
+  return plainText(row.valueText).replaceAll('\n', ' ').trim();
+}
+
 /** The F12 pictures of Z77X-UP7 show the list with "3D Mode"; boards without a 3D page name their other mode there. */
-function keyList(s: TseStrings): { lines: string[]; legend: { key: string; label: string }[] } {
+export function keyList(s: TseStrings): { lines: string[]; legend: { key: string; label: string }[] } {
   const list = s.mouseLegends.find((l) => /smart tweak mode/i.test(l.english)) ?? s.mouseLegends.find((l) => /3d mode/i.test(l.english)) ?? s.mouseLegends[0];
   return list ? { lines: list.text.trimEnd().split('\n').map((l) => l.trimEnd()), legend: legendKeys(list.english, list.text) } : { lines: s.legend, legend: s.legendKeys };
 }
 
-const dim = (row: PageRow): boolean => row.grayed || !row.visible;
+export const dim = (row: PageRow): boolean => row.grayed || !row.visible;
 
-function languageName(code: string): string {
+export function languageName(code: string): string {
   try {
     const name = new Intl.DisplayNames([code], { type: 'language' }).of(code.split('-')[0]!) ?? code;
     return name.charAt(0).toUpperCase() + name.slice(1);

@@ -1,10 +1,11 @@
 import type { FirmwareModel, NumberEntry } from '@aptio/contracts';
 import { describe, expect, it } from 'vitest';
 import { createMsiEntries } from '../src/msi-numbers.ts';
+import type { MsiMachine } from '../src/msi-numbers.ts';
 
 interface Field { prompt: string; offset: number; min?: number; max: number; step?: number; standard?: number; store?: string; records?: [property: string, value: number, text: string][] }
 
-function entries(fields: Field[]): (prompt: string) => NumberEntry | null {
+function entries(fields: Field[], ask?: () => MsiMachine): (prompt: string) => NumberEntry | null {
   const model = {
     varStores: [{ id: 'other', name: 'Setup' }, { id: 's', name: 'Setup' }, { id: 'cpu', name: 'CpuSetup' }],
     stringTables: [{ id: 't', languages: { 'en-US': Object.fromEntries(fields.map((f, i) => [i + 1, f.prompt])) } }],
@@ -13,7 +14,7 @@ function entries(fields: Field[]): (prompt: string) => NumberEntry | null {
     })) }] }],
     resources: { geometry: fields.flatMap((f) => (f.records ?? []).map(([property, value, text]) => ({ page: 'msi/number-text', widget: String(f.offset), property, value, text, origin: { tag: 'extracted' } }))) },
   } as unknown as FirmwareModel;
-  return createMsiEntries(model);
+  return createMsiEntries(model, ask);
 }
 
 const keys = (e: NumberEntry, typed: string): string => [...typed].reduce((text, key) => e.type!(text, key) ?? text, '');
@@ -147,5 +148,20 @@ describe('numbers of Z77 boards from MSI', () => {
 
   it('shows the default of the CPU ratio as "Auto"', () => {
     expect([at('Adjust CPU Ratio').format(15), at('Adjust CPU Ratio').next(15, 1), at('Adjust CPU Ratio').parse('45'), at('Adjust CPU Ratio').parse('100')]).toEqual(['Auto', 16, 45, null]);
+  });
+});
+
+describe('numbers of X399 from MSI', () => {
+  const at = entries([
+    { prompt: 'CPU Ratio', offset: 371, max: 8000, records: [['flags', 0x9142, '800,6375,25,25'], ['start', 0, 'ratio'], ['floor', 0, 'ratio']] },
+    { prompt: 'CPU Core Voltage', offset: 373, max: 15_500, records: [['flags', 0x12154, '9000,15500,125,125'], ['start', 0, 'vid']] },
+    { prompt: 'DRAM CH_A/B Voltage', offset: 410, max: 2500, records: [['flags', 0x12143, '800,2000,10,10'], ['start', 1200, '']] },
+  ], () => ({ ddr4: true, baseMHz: 3400, lowestMHz: 2200, vcore: 1.25 }));
+  it('steps from the value of the machine while the field shows "Auto"', () => {
+    expect(['CPU Ratio', 'CPU Core Voltage', 'DRAM CH_A/B Voltage'].map((p) => [at(p)!.format(0), at(p)!.next(0, 1), at(p)!.next(0, -1)]))
+      .toEqual([['Auto', 3425, 3375], ['Auto', 12_625, 12_375], ['Auto', 1210, 1190]]);
+  });
+  it('does not set the ratio below the lowest P-state', () => {
+    expect([at('CPU Ratio')!.parse('10'), at('CPU Ratio')!.parse('90')]).toEqual([2200, 6375]);
   });
 });

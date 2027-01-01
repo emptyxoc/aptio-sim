@@ -96,4 +96,38 @@ describe('number tables of MSI', () => {
     })));
     expect(found.map((g) => [g.widget, g.property, g.value, g.text])).toEqual([['525', 'flags', 0x120, ',,1,1'], ['536', 'flags', 0x2852, ',,100,100'], ['53', 'flags', 0x12932, '135,180,15,15']]);
   });
+
+  const x399 = (v: DataView): void => {
+    const search = (at: number, table: number, pattern: number[]): void => {
+      [0x48, 0x8d, 0x3d].forEach((b, k) => v.setUint8(at + k, b)); v.setInt32(at + 3, table - at - 7, true);
+      pattern.forEach((b, k) => v.setUint8(at + 20 + k, b));
+    };
+    search(0x100, 0x800, [0x48, 0x3b, 0x08, 0x74, 9, 0xff, 0xc3, 0x48, 0x83, 0xc0, 16, 0x83, 0xfb, 22]);
+    search(0x200, 0xa00, [0x48, 0x3b, 0x0f, 0x74, 9, 0xff, 0xc3, 0x48, 0x83, 0xc7, 12, 0x83, 0xfb, 22]);
+    search(0x300, 0xc00, [0x49, 0x3b, 0x08, 0x74, 9, 0xff, 0xc7, 0x49, 0x83, 0xc0, 10, 0x83, 0xff, 22]);
+    for (let i = 0; i < 22; i++) {
+      const offset = 371 + 2 * i;
+      [0x800 + 16 * i, 0xa00 + 12 * i, 0xc00 + 10 * i].forEach((at) => { v.setUint32(at, offset, true); v.setUint32(at + 4, 0, true); });
+      v.setUint32(0x808 + 16 * i, 0x9142, true); v.setUint16(0x80c + 16 * i, 25, true); v.setUint16(0x80e + 16 * i, 25, true);
+      v.setUint16(0xa08 + 12 * i, 6375, true); v.setUint16(0xa0a + 12 * i, 800, true);
+      v.setUint16(0xc08 + 10 * i, i < 3 ? 0 : 1200, true);
+    }
+    // cmp qword [r8], 371; movzx eax, word [rbp+2] and the same for 373 with imul edx, ecx, 625
+    [0x49, 0x81, 0x38, 115, 1, 0, 0, 0x0f, 0xb7, 0x45, 0x02].forEach((b, k) => v.setUint8(0x400 + k, b));
+    [0x49, 0x81, 0x38, 117, 1, 0, 0, 0x69, 0xd1, 0xca, 0x71, 0x02].forEach((b, k) => v.setUint8(0x480 + k, b));
+    [0xb9, 115, 1, 0, 0, 0x66, 0x3b, 0xc1, 0x75, 9, 0x48, 0x8d, 0x45, 0xdf, 0x48, 0xc7, 0x45, 0x5f].forEach((b, k) => v.setUint8(0x500 + k, b));
+  };
+  it('reads the tables of X399, with the value that + and - begin from', () => {
+    const found = readNumberText(modules(image(x399)));
+    const of = (offset: number): unknown[] => found.filter((g) => g.widget === String(offset)).map((g) => [g.property, g.value, g.text]);
+    expect(of(371)).toEqual([['flags', 0x9142, '800,6375,25,25'], ['start', 0, 'ratio'], ['floor', 0, 'ratio']]);
+    expect(of(373)).toEqual([['flags', 0x9142, '800,6375,25,25'], ['start', 0, 'vid']]);
+    // No case in the code: nothing is claimed.
+    expect(of(375)).toEqual([['flags', 0x9142, '800,6375,25,25']]);
+    expect(of(377)[1]).toEqual(['start', 1200, '']);
+  });
+  it('survives a cut file with the tables of X399', () => {
+    const data = image(x399);
+    for (let n = 0; n < data.length; n += 61) expect(() => readNumberText(modules(data.slice(0, n)))).not.toThrow();
+  });
 });

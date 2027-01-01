@@ -8,6 +8,7 @@ import { findXmpBytes, profilesOf } from './asus-profiles.ts';
 import { countValue, featureValue, findCountBytes, findFeatureBytes, findSlotBytes, slotValue } from './intel-features.ts';
 import { findProfileCopies } from './profile-copies.ts';
 import { findMsiBytes } from './msi-amd.ts';
+import { asrockMemory } from './asrock-memory.ts';
 import { asusLines } from './asus-lines.ts';
 import { alternativeValue, amdFamily, findAlternatives, findFamilyBytes } from './alternatives.ts';
 import { slotByName } from './computed.ts';
@@ -278,7 +279,7 @@ function profileCounts(model: Pick<FirmwareModel, 'formSets' | 'stringTables'>):
 }
 
 /** All bytes for this firmware and hardware. */
-export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores' | 'driverFlags'>): (state: HardwareState, variantId?: string | null) => MachineByte[] {
+export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores' | 'driverFlags' | 'interface'>): (state: HardwareState, variantId?: string | null) => MachineByte[] {
   const named = NAMED.flatMap((n) => model.varStores.filter((v) => v.name === n.store).map((v) => ({ varStoreId: v.id, offset: n.offset, value: n.value })));
   const profile = profileBytes(model);
   const able = abilities(model);
@@ -293,6 +294,7 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
   const copies = findProfileCopies(model);
   const alternatives = findAlternatives(model);
   const module = asusLines(model).module;
+  const modules = asrockMemory(model).present;
   const families = findFamilyBytes(model);
   const detected = [...findDetectedBytes(model), ...findPermissionBytes(model), ...findMsiBytes(model), ...findAodBytes(model), ...findGigabyteBytes(model), ...findAsrockBytes(model), ...findAsrockAm4Bytes(model)];
   return (state, variantId = null) => {
@@ -320,6 +322,7 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
       const mask = (kinds: Set<Kind>): number => (1 << Math.min((kinds.has('XMP') ? xmp : 0) + (kinds.has('EXPO') ? expo : 0), 5)) - 1;
       const value: Record<Exclude<Role, 'supported'>, number> = { both: xmp && expo ? 1 : 0, 'no-xmp': xmp ? 0 : 1, 'no-expo': expo ? 0 : 1 };
       for (const p of profile) out.push({ varStoreId: p.place.varStoreId, offset: p.place.offset, value: p.role === 'supported' ? mask(p.kinds) : value[p.role] });
+      for (const p of modules) out.push({ varStoreId: p.varStoreId, offset: p.offset, value: profilesOf(state, p.kind).length >= p.nth ? 1 : 0 });
       for (const c of copies) out.push({ varStoreId: c.varStoreId, offset: c.offset, value: c.values[Math.min(xmp, 2)]! });
     }
     return out;

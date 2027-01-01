@@ -7,6 +7,7 @@
 | gigabyte-uc | Z790 AORUS ELITE AX FP | pictures and sheets in the file | no |
 | gigabyte-classic | Z490 AORUS ELITE F25a, Z390 AORUS XTREME F10 | pictures in the file | no |
 | gigabyte-edge | Z170X-SOC Force F20k | pictures in the file | no |
+| gigabyte-flat | H170N-WIFI F4 | text grid, 16 colours and pictures in the file | no |
 | gigabyte-z97 | Z97X-SOC Force X04 (modified) | skin file | Classic Mode, picture of a Z97X-SOC: rows of the frequency page agree |
 | gigabyte-z77 | Z77X-UP7 F5 | skin file | pictures of a Z77X-UP7: tabs, texts, colours, windows agree by eye |
 
@@ -17,7 +18,10 @@ Sources of the pictures:
 
 Colours of the grid, the information panel, the tabs and the scroll bar, the logo and the light AERO and VISION looks are read from each file.
 On VISION the colour of the help text is a guess: it takes the colour of the panel's values. The theme drivers of the B850 boards are found by their structure
-(`gigabyte-old/themes.ts`). X99, X399 and AM4 call the second tab "Main" or "System" as the file does; manuals differ in places.
+(`gigabyte-old/themes.ts`).
+On `gigabyte-edge` and `gigabyte-flat` the order, names and pictures of the tabs and the corner buttons come from a table in CoolGUIDxe
+(`interface-assets/src/gigabyte/tabs.ts`). A tab belongs to the page with the same title. On AM4 and H170N the second tab, "System", has no page
+with its title; it gets the one page left over (`gigabyte-tab-is-the-page-left-over`, inferred).
 
 ## Skin file (Z77, Z97)
 
@@ -50,6 +54,7 @@ See "Bytes that drivers set" in [bindings.md](bindings.md).
 
 ## Missing
 
+- On the grey design (H170N-WIFI): the column "value in use now". The size of its message windows and its title picture are inferred.
 - Dashboard, Windows Mode, Smart Tweak and Startup Guide. The Z97X-SOC Force starts in one of these, here in Classic Mode.
 - Readings beside CPU PLL, IMC, DVID and graphics clock.
 - No value is known for "CPU VDD11 S3", "PCH Core", "1.05V CHIPSET", "Module MFG ID" and "DRAM MFG ID".

@@ -50,6 +50,12 @@ Engine and of AGESA are read from the file.
 ## ASRock profile rows
 `profileRows` in `src/machine.ts` sets the bytes that show "Load XMP Setting" or "Load EXPO Setting" when the simulated modules hold a profile. Tested on Z790 PRO RS.
 
+`asrock-memory.ts` fills "Memory Information", "DRAM Information" and "DRAM Profile Configuration", whose rows all say `%s`. The setup driver replaces a row by a template of its own string table at a fixed distance, read from the calls in A320M-HDV, Z590 OC Formula, Z890 Taichi and X870E Taichi. A profile the module lacks shows the short form (" #2", "XMP 3"). Three layouts are known: up to the 500 series, from the 600 series on, and AM5. Values the simulated module does not hold (serial number, week, DRAM manufacturer, the setup's estimates for JEDEC #2 and #3) stay "-" and `inferred`.
+
+`asrock-steps.ts` fills the options of "Fan Step Up" and "Step Down" ("0 Sec", "2.1 Sec", ... or "Level 0", ...): the driver copies twenty strings over twenty others in the same order.
+
+`besideLabel` in `placeholders.ts` fills the Main page of X300M-STX, where the value stands beside its label: version, microcode, memory modules, and "Dual-Channel Memory Mode" for an even number of modules.
+
 ## Switches of the XMP and EXPO rows
 
 The X870 Tachyon holds three questions for the same byte (Setup+136): XMP and EXPO, only XMP, only EXPO. Their conditions read variable `MemMitAttrib`, bytes 8, 9 and 10, which a driver sets from the modules. The image has no value for them. `src/machine.ts` finds these bytes from the conditions themselves and sets them from the memory kit, so that one row shows.
@@ -118,7 +124,7 @@ Not done: with D.O.C.P. the board also fills in BCLK and memory frequency.
 
 ### MSI boards for AMD processors
 
-The overclocking pages hold most rows once for each processor kind and hide them by the variable `MsiOcInfoFlag`. `msi-amd.ts` sets it. Places and values were read from the driver `MsiOcDxe` (B550 Gaming Edge 1.L2, B450 Tomahawk J.B, X870 Tomahawk A.94); they are the same on all AM4 images seen. AM5 has two layouts. The table shows the one of the X870 Tomahawk; older firmware (B650M-B A.61, B650M-P 1.61, X670E Carbon 1.J3, read from the driver that fills the variable) has the places from +14 to +28 one byte earlier, the slots from +57, and the numbers of dies and cores as five single bytes in a row. An image with other widths is left alone.
+The overclocking pages hold most rows once for each processor kind and hide them by the variable `MsiOcInfoFlag`. `msi-amd.ts` sets it. Places and values were read from the driver `MsiOcDxe` (B550 Gaming Edge 1.L2, B450 Tomahawk J.B, X870 Tomahawk A.94); they are the same on all AM4 images seen. AM5 has two layouts. The table shows the one of the X870 Tomahawk; older firmware (B650M-B A.61, B650M-P 1.61, X670E Carbon 1.J3, read from the driver that fills the variable) has the places from +14 to +28 one byte earlier, the slots from +57, and the numbers of dies and cores as five single bytes in a row. The MEG X670E ACE 1.B1 has the older layout too, with the bytes from the first die on three bytes earlier. An image with other widths is left alone.
 
 | AM4 | Value | AM5 | Value |
 |---|---|---|---|
@@ -209,6 +215,12 @@ Read from the setup browser (AMITSE) of each image (`interface-assets/src/common
 - **Typed values** between two steps are kept (ASUS until Z87), or put on a step counted from 0 or from the minimum.
 - **Typed values outside the limits** are refused with "WARNING / Invalid Input Range", or moved to the nearest limit with "Invalid input, auto adjusted!" (MSI, most ASRock).
 - An image whose number control is not found behaves like the others: `number-control-as-on-other-boards`. AMIBIOS 8 was not followed; + and - stop there by assumption.
+- **Gigabyte memory timings** (`interface-assets/src/gigabyte/timing-limits.ts`): lowest, highest and step come from the code of the memory module,
+  on all boards with such a table (Z68 to Z890, X79 to X870, AM3+, FM2). A value outside becomes "Auto"; the check is the same in the drivers of 2011 and 2024.
+  Boards for two processor generations have two sets; the simulated processor decides. Processor ratios and power limits depend on values the processor
+  reports at run time, so their limits stay `inferred`.
+- **MSI X399** (`interface-assets/src/msi/number-text.ts`, `readX399`): while a number shows "Auto", + and - begin from the value of the machine:
+  the base frequency, the processor's own voltage, or a value from a table. The ratio does not go below the lowest P-state.
 - **ASRock** (`asrock-numbers.ts`): a marked number shows "Auto" at its default and may have decimals. The marks are in the text, on older boards in a list.
 
 ### ASUS text fields

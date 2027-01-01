@@ -23,6 +23,9 @@ describe('platform', () => {
     expect(platformOf(identity({ board })).chipset).toBe(chipset);
     expect(ids(identity({ board }))[0]).toBe(first);
   });
+  it('gives the small AM4 boards an AM4 processor', () => {
+    for (const board of ['X300M-STX', 'A300M-STX']) for (const p of presetsFor(identity({ board }))) expect(p.sockets, board).toEqual(['AM4']);
+  });
   it('the firmware chipset wins over the board name', () => {
     expect(platformOf(identity({ board: 'X', chipset: 'Intel Z890' }))).toMatchObject({ chipset: 'Z890', source: 'identity' });
   });

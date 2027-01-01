@@ -2,7 +2,7 @@
 
 Pack `asrock-advanced` in `packages/interface-packs/src/asrock`, reader in `packages/interface-assets/src/asrock`.
 Sizes 1920x1080 and 1024x768. The format was read from Z97 OC Formula, Z270 Extreme4, Z790 Pro RS, Z890 Taichi, B650M Pro RS and X870E Taichi;
-all 24 files are in [tested-boards.md](tested-boards.md). Boards before the 90 series: [pack-asrock-old.md](pack-asrock-old.md).
+all files are in [tested-boards.md](tested-boards.md). Boards before the 90 series: [pack-asrock-old.md](pack-asrock-old.md).
 
 ## What the image holds
 
@@ -31,6 +31,14 @@ A help text may start with `ASRGUID:<GUID>#`, the icon of its row. A reading in 
 The code that draws a row tests bit 1000h (greyed out), then `[rsp+98h]` (row chosen), and loads the colour for each case. Some files load both
 colours first and then choose; there the bar is the one in the register that also takes "no bar". X570S PG Riptide: text F5F5F5, bar 4C4C4C,
 greyed out 646464. B650: text FFFFFF, bar 14778A.
+
+The menu bar's code holds three colours for the tabs: under the pointer, chosen, and the others. 00EAFF on most boards, FF0000 and FFB6B6 on
+B450 Gaming K4 and X570S PG Riptide, FFD000 on Z170 OC Formula, 303030 on the light X870 Pro RS and Z890 AQUA.
+
+## Version and date
+
+A block in the `$FID` file, or in another small section, holds letter, major, minor and closing letter ("P2.10", "P4.20G", "L1.51", "4.70") and
+the date. It agrees with the name of every ASRock file tested. SMBIOS often holds the core version instead.
 
 ## Not done, or a guess
 

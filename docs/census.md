@@ -8,17 +8,18 @@ and picks the pack that draws it. All tested boards are in [tested-boards.md](te
 | Pack | Boards | Tested files | Notes |
 |---|---|---|---|
 | `asus-ezsetup` | ASUS, 60 to 80 series, X79, AM1, AM3+, FM1, FM2 | 28 | [pack-asus-2011.md](pack-asus-2011.md) |
-| `asus-z97` | ASUS, 90 to 700 series, X99, X299, AM4, X399, WRX80 | 32 | [pack-asus.md](pack-asus.md) |
-| `asus-z890` | ASUS, Z890 and AM5 | 5 | [pack-asus.md](pack-asus.md) |
-| `gigabyte-z77`, `gigabyte-z97` | Gigabyte, 60 to 90 series, X79, AM3+, FM2 | 22 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
-| `gigabyte-edge` | Gigabyte, 100 to 300 series, X99, X399, first AM4 boards | 14 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
-| `gigabyte-classic`, `gigabyte-uc` | Gigabyte, Z390, 400 to 700 series, B550, some AM5 boards, TRX50 | 12 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
-| `gigabyte-uc2` | Gigabyte X870, Z890 | 4 | [pack-gigabyte.md](pack-gigabyte.md) |
+| `asus-z97` | ASUS, 90 to 700 series, X99, X299, AM4, X399, WRX80 | 33 | [pack-asus.md](pack-asus.md) |
+| `asus-z890` | ASUS, Z890 and AM5 | 6 | [pack-asus.md](pack-asus.md) |
+| `gigabyte-z77`, `gigabyte-z97` | Gigabyte, 60 to 90 series, X79, AM3+, FM2 | 24 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-edge` | Gigabyte, 100 to 300 series, X99, X399, first AM4 boards | 19 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-flat` | Gigabyte H170N-WIFI, grey design | 1 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-classic`, `gigabyte-uc` | Gigabyte, Z390, 400 to 700 series, B550, some AM5 boards, TRX50 | 21 | [pack-gigabyte-old.md](pack-gigabyte-old.md) |
+| `gigabyte-uc2` | Gigabyte X870, Z890 | 5 | [pack-gigabyte.md](pack-gigabyte.md) |
 | `msi-gse` | MSI, Click BIOS II and 4, Click BIOS with icon tabs | 24 | [pack-msi-click5.md](pack-msi-click5.md) |
-| `msi-click5` | MSI, Click BIOS 5 | 20 | [pack-msi-click5.md](pack-msi-click5.md) |
+| `msi-click5` | MSI, Click BIOS 5 | 61 | [pack-msi-click5.md](pack-msi-click5.md) |
 | `msi-clickx` | MSI, Click BIOS X | 2 | [pack-msi.md](pack-msi.md) |
-| `asrock-old` | ASRock before the 90 series, AM3+, FM1, FM2 | 15 | [pack-asrock-old.md](pack-asrock-old.md) |
-| `asrock-advanced` | ASRock, 90 series on, X99, AM4, AM5 | 24 | [pack-asrock.md](pack-asrock.md) |
+| `asrock-old` | ASRock before the 90 series, AM3+, FM1, FM2 | 17 | [pack-asrock-old.md](pack-asrock-old.md) |
+| `asrock-advanced` | ASRock, 90 series on, X99, AM4, AM5 | 41 | [pack-asrock.md](pack-asrock.md) |
 | `evga` | EVGA X299, Z590 | 2 | [pack-evga.md](pack-evga.md) |
 | `ecs` | ECS Z77 | 1 | [pack-ecs.md](pack-ecs.md) |
 | `ami-text` | AMI's own text setup: servers, industrial and some office boards | 13 | [ami-data-format.md](ami-data-format.md) |

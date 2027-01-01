@@ -1,5 +1,6 @@
 import type { InterfacePack } from '@aptio/contracts';
 import { createAmiTextView } from '../ami-text/view.ts';
+import { GigabyteFlatView, readFlatSkin } from './flat.ts';
 import { readSkin } from './skin.ts';
 import { GigabyteSkinView } from './view.ts';
 
@@ -21,6 +22,8 @@ const make = (family: string, label: string): InterfacePack => ({
   ],
   // A board of this family without the skin is shown as text rather than in a wrong design.
   createView: (ctx) => {
+    const flat = family === 'gigabyte-flat' ? readFlatSkin(ctx.resources) : null;
+    if (flat) return new GigabyteFlatView(ctx, flat);
     const skin = readSkin(ctx.resources);
     return skin ? new GigabyteSkinView(ctx, skin) : createAmiTextView(ctx);
   },
@@ -29,4 +32,5 @@ const make = (family: string, label: string): InterfacePack => ({
 export const packs: InterfacePack[] = [
   make('gigabyte-z77', 'Gigabyte Advanced Mode with picture skin (6 and 7 series)'),
   make('gigabyte-z97', 'Gigabyte Classic Mode with picture skin (8 and 9 series)'),
+  make('gigabyte-flat', 'Gigabyte Classic Mode, grey design (100 series)'),
 ];

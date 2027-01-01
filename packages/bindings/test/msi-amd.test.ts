@@ -56,6 +56,8 @@ describe('what the MSI driver finds out about an AMD processor', () => {
     expect([1, 13, 14, 15, 18, 19, 57, 59].map((o) => value(early, s, o))).toEqual([2, 2, 0xfa, 0x43, 1, 1, 0, 1]);
     expect([107, 108, 109, 110, 111].map((o) => value(early, s, o))).toEqual([2, 1, 1, 8, 16]);
     expect(value(early, cpu('A60F12', 'AMD Ryzen 7 7800X3D'), 19)).toBe(0);
+    const first = makeModel([{ id: 1, title: 'OC', items: [...[1, 10, 15, 16, 54, 55, 56, 57, 61, 118, 119, 120, 121, 122].map((o) => byte(o)), byte(11, 2)] }]);
+    expect([1, 10, 11, 12, 15, 16, 54, 56, 118, 119, 120, 121, 122].map((o) => value(first, s, o))).toEqual([2, 2, 0xfa, 0x43, 1, 1, 0, 1, 2, 1, 1, 8, 16]);
   });
 
   it('leaves an unknown layout alone', () => {

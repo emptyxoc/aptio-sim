@@ -164,22 +164,31 @@ export function isPlaceholder(text: string): boolean {
 const ASROCK_MARK = '$CN1368$';
 
 /**
- * ASRock's board block, next to `$FID` on AM5 boards: mark, two bytes, 32-byte name, then 20h, version major and
- * minor as plain numbers, 20h, u16 year, month, day. X870E Taichi 4.70 holds 4 and 46h, B650M Pro RS 4.60 holds 4 and 3Ch.
+ * ASRock's board block, in every image seen from P67 to X870E: mark, two bytes, 32-byte name, then a letter, version major and
+ * minor as plain numbers, a closing letter, u16 year, month, day. The driver that writes the SMBIOS data prints them with
+ * "%c%d.%02d%c" and drops a closing "0" (B75M-DGS, X300M-STX), so "P2.10" or "P4.20G". The SMBIOS data in the file is only
+ * what the driver starts from, and often names an older version. AM5 and newer Intel boards hold blanks for both letters.
+ * It usually stands next to `$FID`; B360M-HDV and Q1900M have it in another small file.
  */
 export function readAsrockBlock(image: ImageModules): Found<{ board: string; version: string; date: string }> | null {
-  for (const m of image.modules) {
-    if (m.guid !== FID_FILE) continue;
-    for (const { data: b } of m.sections) {
-      const o = indexOfText(b, ASROCK_MARK);
-      if (o < 0 || o + 0x32 > b.length || b[o + 0x2a] !== 0x20 || b[o + 0x2d] !== 0x20) continue;
-      const year = u16(b, o + 0x2e), month = b[o + 0x30]!, day = b[o + 0x31]!, minor = b[o + 0x2c]!;
-      if (year < 2010 || year > 2099 || month < 1 || month > 12 || day < 1 || day > 31 || minor > 99) continue;
-      const two = (n: number): string => String(n).padStart(2, '0');
-      return {
-        value: { board: asciiAt(b, o + 10, 32).trim(), version: `${b[o + 0x2b]}.${two(minor)}`, date: `${year}-${two(month)}-${two(day)}` },
-        moduleGuid: m.guid, offset: o,
-      };
+  for (const nextToFid of [true, false]) {
+    for (const m of image.modules) {
+      if ((m.guid === FID_FILE) !== nextToFid) continue;
+      for (const { data: b } of m.sections) {
+        if (!nextToFid && b.length > 0x10000) continue;
+        const o = indexOfText(b, ASROCK_MARK);
+        if (o < 0 || o + 0x32 > b.length) continue;
+        const letter = (at: number, none: number[]): string | null => (
+          none.includes(b[at]!) ? '' : b[at]! >= 0x41 && b[at]! <= 0x5a ? String.fromCharCode(b[at]!) : null);
+        const first = letter(o + 0x2a, [0x20]), last = letter(o + 0x2d, [0, 0x20, 0x30]);
+        const year = u16(b, o + 0x2e), month = b[o + 0x30]!, day = b[o + 0x31]!, minor = b[o + 0x2c]!;
+        if (first === null || last === null || year < 2010 || year > 2099 || month < 1 || month > 12 || day < 1 || day > 31 || minor > 99) continue;
+        const two = (n: number): string => String(n).padStart(2, '0');
+        return {
+          value: { board: asciiAt(b, o + 10, 32).trim(), version: `${first}${b[o + 0x2b]}.${two(minor)}${last}`, date: `${year}-${two(month)}-${two(day)}` },
+          moduleGuid: m.guid, offset: o,
+        };
+      }
     }
   }
   return null;

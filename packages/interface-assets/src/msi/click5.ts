@@ -17,8 +17,8 @@ export const CLICK5_ICONS = 'msi-boot-icons';
 
 /** One clickable part: x, y, w, h (64 bits each), kind, four picture GUIDs, four zero bytes. */
 const WIDGET = 0x68;
-/** GUID in the text table of the tiles; the picture of the page header stands before its first row. */
-const TILE_ROW = 0x12;
+/** Picture number in the first row of the tiles' text table (0x11: X399); the picture of the page header stands before that row. */
+const TILE_ROWS = [0x11, 0x12];
 /** Boot device icons: "$MsI$" file with 23 cursors of 40x41. */
 const ICONS = /^2F042591-B27A-45D6-A8F9-C7F0536CD\w{3}$/;
 const COLOURS = ['CmTriBufDot', 'DotDotTitleCharFg', 'ScBarArrowPress', 'RowsColorSelect', 'BootDeviceTri'];
@@ -129,13 +129,14 @@ function tileWidth(r: ByteReader, t: { at: number; count: number }): number {
   return 0;
 }
 
-/** Up to the 200 and 300 series there is one page header; its GUID stands before this one. */
-const AFTER_HEADER = 'A44E52DE-0B79-4F23-9345-CC1ED9280F9B';
+/** Up to the 200 and 300 series there is one page header; its GUID stands before this one, or before that of the boot logo (MEG Z390 ACE). */
+const AFTER_HEADER = new Set(['A44E52DE-0B79-4F23-9345-CC1ED9280F9B', '7BB28B99-61BB-11D5-9A5D-0090273FC14D']);
 function markedHeader(r: ByteReader, s: Section, numbers: Map<string, number>): { number: number; at: number } | null {
   for (let o = s.from; o + 32 <= s.to; o += 4) {
-    if (r.u32(o + 16) !== 0xa44e52de || guidAt(r, o + 16) !== AFTER_HEADER) continue;
+    const next = r.u32(o + 16);
+    if ((next !== 0xa44e52de && next !== 0x7bb28b99) || !AFTER_HEADER.has(guidAt(r, o + 16))) continue;
     const number = numbers.get(keyOf(r.data, o));
-    if (number !== undefined) return { number, at: o };
+    if (number !== undefined && number <= 3) return { number, at: o };
   }
   return null;
 }
@@ -251,7 +252,7 @@ function headerPicture(r: ByteReader, s: Section, index: { numbers: Map<string, 
   for (let o = s.from; o + 44 <= s.to; o += 8) {
     if (o >= index.at && o < index.end) continue;
     const number = isGuid(r.data, o) ? index.numbers.get(keyOf(r.data, o)) : undefined;
-    if (number !== undefined && number <= 3 && r.u32(o + 24) === TILE_ROW && index.numbers.get(keyOf(r.data, o + 28)) === TILE_ROW) return { number, at: o };
+    if (number !== undefined && number <= 3 && TILE_ROWS.includes(r.u32(o + 24)) && index.numbers.get(keyOf(r.data, o + 28)) === r.u32(o + 24)) return { number, at: o };
   }
   return null;
 }

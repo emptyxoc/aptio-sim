@@ -1,9 +1,11 @@
-import type { FirmwareModel, NumberEntry, Origin, Question } from '@aptio/contracts';
+import type { FirmwareModel, GeometryRecord, NumberEntry, Origin, Question } from '@aptio/contracts';
 import { platformOf } from '@aptio/hardware-sim';
 
 /** Page name of the records interface-assets makes from Gigabyte's overclocking service (setup-data.ts there). */
 const NUMBER_TEXT = 'gigabyte/number-text';
 const GRAPHICS_CLOCK = 'graphics-clock';
+/** Limits the memory module sets (timing-limits.ts of interface-assets). */
+const TIMING_LIMITS = 'gigabyte/timing-limits';
 /** Values are kept in 1/100000 of the unit. */
 const UNIT = 100_000;
 /** Signed items count from here. */
@@ -180,7 +182,7 @@ const OLD_CLOCKS: { prompt: RegExp; min: number; max: number; divisor: number; u
 const CLOCK = { min: 40 * UNIT, max: 650 * UNIT };
 
 /** `key` of a question to the way its number is written. Empty for boards without the overclocking service. */
-export function createNumberEntries(model: FirmwareModel): (key: string) => NumberEntry | null {
+export function createNumberEntries(model: FirmwareModel, processor: () => string = () => ''): (key: string) => NumberEntry | null {
   const records = model.resources.geometry.filter((g) => g.page === NUMBER_TEXT);
   if (records.length === 0) return () => null;
   const facts = new Map<string, { [property: string]: { value: number; text: string; origin: Origin } }>();
@@ -192,6 +194,9 @@ export function createNumberEntries(model: FirmwareModel): (key: string) => Numb
     all[String(g.property)] = { value: g.value, text: g.text ?? '', origin: g.origin };
     facts.set(widget, all);
   }
+  const timings = new Map<string, GeometryRecord>();
+  for (const g of model.resources.geometry) if (g.page === TIMING_LIMITS) timings.set(`${g.widget}:${String(g.property)}`, g);
+  const family10 = [...timings.keys()].some((k) => k.endsWith(':limits-family10'));
   const at = (q: Question): string => `${q.storage?.offset}:${q.storage?.width}`;
 
   // The records speak about one store: the one in which most of them find their prompt.
@@ -224,12 +229,15 @@ export function createNumberEntries(model: FirmwareModel): (key: string) => Numb
 
   const chipset = platformOf(model.identity).chipset ?? '';
   const made = new Map<string, NumberEntry | null>();
-  const make = ({ q, prompt }: { q: Question; prompt: string }): NumberEntry | null => {
+  const make = ({ q, prompt }: { q: Question; prompt: string }, set: string): NumberEntry | null => {
     const f = facts.get(`${at(q)}:${q.promptId}`) ?? [...facts].find(([w, x]) => x['steps'] && w.startsWith(`${at(q)}:`))?.[1];
     if (f?.['steps']) return steppedEntry({ steps: f['steps'].text, flags: f['flags']?.value ?? 0, unit: f['unit']?.text ?? '', names: f['names']?.text ?? '' }, f['steps'].origin);
     // Numbers that are always grayed out are displays, and limits from the form itself are the real ones.
     const full = Math.min(2 ** (8 * (q.storage?.width ?? 2)) - 1, 0xffff);
     if (!q.range || q.range.max < full || q.range.min === q.range.max || q.radix === 'hex') return null;
+    const timing = timings.get(`${at(q)}:${set}`) ?? (set === 'limits-family10' && family10 ? undefined : timings.get(`${at(q)}:limits`));
+    const [low, high, step, divisor] = (timing?.text ?? '').split(',').map(Number);
+    if (timing && high! > low! && step! > 0) return limitedEntry(low!, high!, timing.origin, divisor, '', step);
     const guess = (rule: string): Origin => ({ tag: 'inferred', rule });
     const known = q.storage?.width === 2 ? FROM_CODE.find((x) => x.chipset.test(chipset) && x.prompt.test(prompt.trim())) : undefined;
     if (known) return limitedEntry(known.min, known.max, guess('limits-of-the-same-chipset'), known.divisor, known.unit, known.grid ?? 1);
@@ -251,11 +259,13 @@ export function createNumberEntries(model: FirmwareModel): (key: string) => Numb
     return p ? limitedEntry(p.min, p.max, guess('plausible-limits')) : null;
   };
   return (key) => {
-    const have = made.get(key);
+    const cpu = processor();
+    const set = cpu === 'Rocket Lake' ? 'limits-11' : ['Deneb', 'Propus', 'Thuban'].includes(cpu) ? 'limits-family10' : 'limits-10';
+    const have = made.get(`${set}:${key}`);
     if (have !== undefined) return have;
     const q = own.get(key);
-    const entry = q ? make(q) : null;
-    made.set(key, entry);
+    const entry = q ? make(q, set) : null;
+    made.set(`${set}:${key}`, entry);
     return entry;
   };
 }

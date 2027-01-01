@@ -217,7 +217,7 @@ const ASUS: RowRule[] = [
 ];
 
 /** Numbers without a space, as on F12 pictures of Z77X-UP7 (docs/pack-gigabyte-old.md). */
-const GIGABYTE_SKIN: Scope = { vendor: 'gigabyte', family: '^gigabyte-z(?:77|97)$', formatFrom: 'measured' };
+const GIGABYTE_SKIN: Scope = { vendor: 'gigabyte', family: '^gigabyte-(?:z77|z97|flat)$', formatFrom: 'measured' };
 
 const GIGABYTE: RowRule[] = [
   rule('gigabyte.bios.id', '^BIOS ID$', computed('identity:biosTag'), { vendor: 'gigabyte', formatFrom: 'measured' }),

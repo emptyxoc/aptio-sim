@@ -6,6 +6,8 @@ import { createAmibios8Rows } from './amibios8.ts';
 import { hasPlainRatio } from './asus-amd.ts';
 import { asusTargetLines } from './asus-targets.ts';
 import { asusProfileTexts } from './asus-profiles.ts';
+import { asrockMemory } from './asrock-memory.ts';
+import { asrockSteps } from './asrock-steps.ts';
 import { asusLines } from './asus-lines.ts';
 import { createBootList } from './boot.ts';
 import { evgaLines } from './evga-lines.ts';
@@ -14,6 +16,7 @@ import { msiProfileLines } from './msi-amd.ts';
 import { createAsrockEntries } from './asrock-numbers.ts';
 import { createAsusFields } from './asus-fields.ts';
 import { createMsiEntries } from './msi-numbers.ts';
+import type { MsiMachine } from './msi-numbers.ts';
 import { readNumberRules } from './number-rules.ts';
 import { createNumberEntries } from './numbers.ts';
 import { compileRules, fillGroups } from './match.ts';
@@ -67,6 +70,10 @@ export function readPath(state: HardwareState, path: string): string | number | 
 
 interface Hit { rule: CompiledRule; groups: string[]; row: RowInfo }
 
+/** The lowest P-state of Threadripper 1000 and 2000 is 2200 MHz. Only the setup of X399 asks for it. */
+const msiMachine = ({ cpu, memory, voltages }: HardwareState): MsiMachine => (
+  { ddr4: memory.generation === 'DDR4', baseMHz: Math.round(cpu.baseRatio * 100), lowestMHz: 2200, vcore: voltages['vcore'] ?? null });
+
 export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareStore, options: ProviderOptions = {}): BindingProvider {
   const index: RowIndex = createRowIndex(model);
   const { rules, problems } = compileRules(model, (options.rules ?? DEFAULT_RULES) as readonly RowRule[], (options.userRules ?? []) as readonly RowRule[]);
@@ -76,7 +83,7 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
   const eco = createEcoPage(model);
   const numberRules = readNumberRules(model);
   const textEntry = createAsusFields(model);
-  const numberEntry = model.interface.vendor === 'asrock' ? createAsrockEntries(model, numberRules) : model.interface.family === 'evga' ? createEvgaEntries(model) : model.interface.family.startsWith('msi') ? createMsiEntries(model, () => hardware.get().memory.generation === 'DDR4') : createNumberEntries(model);
+  const numberEntry = model.interface.vendor === 'asrock' ? createAsrockEntries(model, numberRules) : model.interface.family === 'evga' ? createEvgaEntries(model) : model.interface.family.startsWith('msi') ? createMsiEntries(model, () => msiMachine(hardware.get())) : createNumberEntries(model, () => hardware.get().cpu.family);
 
   const isUser = (r: CompiledRule): boolean => r.rank <= 0;
 
@@ -192,6 +199,8 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
   const targetLine = asusTargetLines(model.driverLines ?? []);
 
   const own = asusLines(model);
+  const memoryPages = asrockMemory(model);
+  const fanSteps = asrockSteps(model);
   const profileLines = msiProfileLines(model);
   const tableLines = boardTableLines(model);
   /** Boards before DDR5 write "3600MHz" where newer ones write "6000MT/s"; the profile line tells which. */
@@ -201,14 +210,16 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
   /** Chosen under "DIMM Slot #", counted from 0. */
   const slots = new Map<string, number>();
   function noteSlot(row: PageRow, info: RowInfo): void {
-    if (row.kind !== 'oneOf' || !own.forms.has(`${info.formSetId}/${info.formId}`) || !/^DIMM Slot (?:#|Number)$/.test(info.prompt)) return;
+    const page = `${info.formSetId}/${info.formId}`;
+    if (row.kind !== 'oneOf' || !(own.forms.has(page) ? /^DIMM Slot (?:#|Number)$/ : memoryPages.forms.has(page) ? /^Memory Slot Selection$/ : null)?.test(info.prompt.trim())) return;
     const n = (row.question?.options ?? []).findIndex((o) => o.value === row.value);
     // Some menus list more slots than the board has, so a name such as "DIMM_B1" counts before the position.
     const name = /([A-H]\d)\s*$/.exec(cleanText(row.valueText))?.[1];
     const all = hardware.get().memory.slots;
     const byName = name === undefined ? -1 : all.findIndex((x) => x.label.endsWith(name));
     const named = name !== undefined && all.some((x) => /[A-H]\d$/.test(x.label));
-    slots.set(`${info.formSetId}/${info.formId}`, named ? (byName < 0 ? all.length : byName) : Math.max(0, n));
+    if (row.value === 255 && memoryPages.forms.has(page)) slots.delete(page);
+    else slots.set(page, named ? (byName < 0 ? all.length : byName) : Math.max(0, n));
   }
 
   /** What is left when no rule has a value: at least no driver's template and no 65535. */
@@ -244,6 +255,9 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
       if (evgaLine) return row.kind === 'numeric' ? { ...withoutRule(row, info), ...evgaLine } : evgaLine;
       const line = own.lines.get(row.key)?.(hardware.get(), slots.get(`${info.formSetId}/${info.formId}`) ?? 0);
       if (line !== undefined && line !== null) return { ...(row.kind === 'subtitle' ? { prompt: line } : { valueText: line }), origin: { tag: 'simulated', rule: 'asus-driver-lines' } };
+      // Before a choice ASRock takes the first slot that holds a module (X870E Taichi, EA0C).
+      const moduleLine = memoryPages.lines.get(row.key)?.(hardware.get(), slots.get(`${info.formSetId}/${info.formId}`) ?? Math.max(0, hardware.get().memory.slots.findIndex((x) => x.populated)));
+      if (moduleLine) return { prompt: moduleLine.text, origin: moduleLine.known ? { tag: 'simulated', rule: 'asrock-memory-line' } : { tag: 'inferred', rule: 'printf-template-without-value' } };
       const profileLine = profileLines.get(row.key)?.(hardware.get(), 0);
       if (profileLine) return { prompt: profileLine, origin: { tag: 'simulated', rule: 'msi-profile-line' } };
       const tableLine = tableLines.get(row.key);
@@ -256,6 +270,8 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
         const text = withWeekday(row.valueText);
         return text === null ? null : { valueText: text, origin: row.valueOrigin };
       }
+      const steps = fanSteps.get(row.key);
+      if (steps) return { valueText: steps.get(row.value) ?? row.valueText, optionTexts: steps, origin: { tag: 'extracted', rule: 'asrock-fan-steps' } };
       const { vendor } = model.interface;
       const texts: Map<unknown, string | null> | null = row.kind !== 'oneOf' || (vendor !== 'asus' && vendor !== 'asrock') ? null
         : vendor === 'asus' ? asusProfileTexts(model, row.question, info.prompt, row.options ?? [], hardware.get()) : asrockProfileTexts(row.options ?? [], hardware.get());

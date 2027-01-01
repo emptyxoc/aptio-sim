@@ -146,3 +146,20 @@ describe.skipIf(!hasImage('gb-x670e-master-f43'))('X670E AORUS MASTER F43: a the
     expect(d.all().find((r) => r.id === 'back')).toBeUndefined();
   }, 60_000);
 });
+
+// The order comes from the table of the drawing module, not from AMITSE's list of pages.
+for (const [id, family, tabs] of [
+  ['h170n-wifi-f4', 'gigabyte-flat', ['M.I.T.', 'System', 'BIOS', 'Peripherals', 'Chipset', 'Power', 'Save & Exit']],
+  ['ax370-gaming3-f21', 'gigabyte-edge', ['M.I.T.', 'System', 'BIOS', 'Peripherals', 'Chipset', 'Power', 'Save & Exit']],
+] as const) {
+  describe.skipIf(!hasImage(id))(id, () => {
+    it('has the tabs of its own table, and every one opens', async () => {
+      const d = drive(await loadModel(id));
+      expect(d.pack.family).toBe(family);
+      expect(d.labels('tab')).toEqual(tabs);
+      for (let i = 0; i < 8; i++) d.key('ArrowRight', 'ArrowDown', 'Enter', 'Escape', 'Home');
+      const { width, height } = d.pack.sizes[0]!;
+      for (const { rect: r } of d.all()) expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height).toBe(true);
+    });
+  });
+}

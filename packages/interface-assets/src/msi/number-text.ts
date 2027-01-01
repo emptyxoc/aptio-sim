@@ -26,6 +26,9 @@ import type { FirmwareModule, GeometryRecord } from '@aptio/contracts';
  *   { u64 offset, u16 max, u16 min, u32 }. The rules are those of the later AMD boards.
  * - Z77 (Z77 MPower 3554c, 35dd4, 35590, 3582c): `low`: memory timings with their lowest value; 0 and 2999 are written as "Auto".
  *   `volts-q`: questions by number, in 1/10000 V, with the steps above and below the default. `auto-q`: a question whose default is "Auto".
+ * - X399 (MS-7B09 A.7: 6861c, 68958, 68ab8): the same flags, limits as { u64 offset, u16 max, u16 min }, and `start`, the value that
+ *   + and - begin from while the field shows "Auto": { u64 offset, u16 value }. For a 0 the code compares the offset and takes the base
+ *   frequency (`ratio`), the processor's own voltage (`vid`) or 10000. `floor`: the ratio is not set below the lowest P-state (689f8).
  * Boards without any of these tables have no "Auto" in the code: the Z77A-G45, 970 and 990FX boards write every number as it is.
  */
 export const MSI_NUMBER_TEXT = 'msi/number-text';
@@ -49,7 +52,7 @@ export function readNumberText(modules: FirmwareModule[]): GeometryRecord[] {
       { page: i === 0 ? MSI_NUMBER_TEXT : `${MSI_NUMBER_TEXT}#${i}`, widget: String(offset), property, value, text, origin: { tag: 'extracted', moduleGuid: AMITSE, offset: at } });
     const before = out.length;
     if (!readAmd(pe.data, view, emit)) readIntel(pe.data, view, emit);
-    if (out.length === before) { readShortAmd(pe.data, view, emit); readZ77(pe.data, view, emit); }
+    if (out.length === before) { readShortAmd(pe.data, view, emit); readX399(pe.data, view, emit); readZ77(pe.data, view, emit); }
   }
   return out;
 }
@@ -168,6 +171,52 @@ function readShortAmd(data: Uint8Array, view: DataView, emit: Emit): void {
   for (const r of flags[1]) {
     const l = limits.get(r.offset);
     emit(r.offset, 'flags', r.a, `${l === undefined ? '' : l >>> 16},${l === undefined ? '' : l & 0xffff},${r.b},${r.c}`, flags[0]);
+  }
+}
+
+/** cmp rcx, [table]; je; inc counter; add table, size of a row; cmp counter, count */
+const searchRows = (compare: number[], counter: number, add: number[], size: number, end: number): (number | null)[] => [...compare, 0x74, null, 0xff, counter, 0x48 | (add[0]! & 1), 0x83, add[1]!, size, 0x83, end];
+
+function readX399(data: Uint8Array, view: DataView, emit: Emit): void {
+  const table = (pattern: (number | null)[], size: number, good: (p: number) => boolean): { at: number; rows: number[] } | null => {
+    for (const found of findBytes(data, pattern)) {
+      const at = tableBefore(data, view, found);
+      const count = data[found + pattern.length] ?? 0;
+      if (at === null || at + count * size > data.length) continue;
+      const rows = Array.from({ length: count }, (_, i) => at + i * size).filter((p) => view.getUint32(p, true) !== 0 && view.getUint32(p, true) < OFFSETS && view.getUint32(p + 4, true) === 0);
+      if (rows.length >= 20 && rows.every(good)) return { at, rows };
+    }
+    return null;
+  };
+  const row = (p: number): Row => ({ offset: view.getUint32(p, true), a: view.getUint32(p + 8, true), b: view.getUint16(p + 12, true), c: view.getUint16(p + 14, true) });
+  const flags = table(searchRows([0x48, 0x3b, 0x08], 0xc3, [0, 0xc0], 16, 0xfb), 16, (p) => isFlags(row(p)));
+  if (!flags) return;
+  const known = new Set(flags.rows.map((p) => view.getUint32(p, true)));
+  const limits = table(searchRows([0x48, 0x3b, 0x0f], 0xc3, [0, 0xc7], 12, 0xfb), 12, (p) => known.has(view.getUint32(p, true)) && view.getUint16(p + 8, true) >= view.getUint16(p + 10, true));
+  const ends = new Map(limits?.rows.map((p) => [view.getUint32(p, true), `${view.getUint16(p + 10, true)},${view.getUint16(p + 8, true)}`]));
+  for (const p of flags.rows) { const r = row(p); emit(r.offset, 'flags', r.a, `${ends.get(r.offset) ?? ','},${r.b},${r.c}`, flags.at); }
+
+  const starts = table(searchRows([0x49, 0x3b, 0x08], 0xc7, [1, 0xc0], 10, 0xff), 10, (p) => known.has(view.getUint32(p, true)));
+  const seen = new Set<number>();
+  // cmp qword [r8], offset
+  const cases = starts ? findBytes(data, [0x49, 0x81, 0x38, null, null, 0, 0]) : [];
+  for (const p of starts?.rows ?? []) {
+    const offset = view.getUint32(p, true);
+    if (seen.has(offset)) continue;
+    seen.add(offset);
+    const value = view.getUint16(p + 8, true);
+    const code = value === 0 ? cases.find((c) => view.getUint32(c + 3, true) === offset) : undefined;
+    const body = code === undefined ? [] : [...data.subarray(code + 7, code + 0x30)];
+    const has = (bytes: number[], within: number): boolean => body.slice(0, within).some((_, i) => bytes.every((b, k) => body[i + k] === b));
+    // movzx eax, word [rbp+2]; imul edx, ecx, 625; mov [rbx], ax with 10000 in eax
+    if (value > 0) emit(offset, 'start', value, '', p);
+    else if (has([0x0f, 0xb7, 0x45, 0x02], 8)) emit(offset, 'start', 0, 'ratio', p);
+    else if (has([0xca, 0x71, 0x02], 0x20)) emit(offset, 'start', 0, 'vid', p);
+    else if (code !== undefined) emit(offset, 'start', 10_000, '', p);
+  }
+  // mov ecx, offset; cmp ax, cx; jne; lea rax, [rbp-21h]; mov qword [rbp+5Fh], size of "MsiOcInfoFlag"
+  for (const p of findBytes(data, [0xb9, null, null, 0, 0, 0x66, 0x3b, 0xc1, 0x75, null, 0x48, 0x8d, 0x45, 0xdf, 0x48, 0xc7, 0x45, 0x5f]).slice(0, 4)) {
+    if (known.has(view.getUint32(p + 1, true))) emit(view.getUint32(p + 1, true), 'floor', 0, 'ratio', p);
   }
 }
 

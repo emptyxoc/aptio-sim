@@ -13,13 +13,13 @@ const NAME_TO_CHIPSET: readonly [RegExp, string][] = [
   [/\bCROSSHAIR V\b/i, '990FX'], [/\bM5A97/i, '970'], [/\bM5A99X/i, '990X'], [/\bM5A99FX/i, '990FX'], [/\bM5A88/i, '880G'], [/\bM5A78/i, '760G'], [/\bE350/i, 'A50M'], [/\bAM1/i, 'AM1'], [/\bZ10P/i, 'C612'], [/^ROMED/i, 'SP3'],
 ];
 
-const CHIPSET = /(?:^|[^A-Z0-9]|(?<=P8))((?:[ZHBQWX][1-9][0-9]{1,2}|A[3568]20|C2[0-5][0-9]|C[4-6][0-9]{2})E?)(?=$|[^0-9])/i;
+const CHIPSET = /(?:^|[^A-Z0-9]|(?<=P8))((?:[ZHBQWX][1-9][0-9]{1,2}|A[3568]20|A300|C2[0-5][0-9]|C[4-6][0-9]{2})E?)(?=$|[^0-9])/i;
 
 /** Names in which the chipset follows other letters, and the AMD chipsets before Ryzen. */
 const OTHER_CHIPSET = /(TRX[45]0|WRX[89]0E?|A[BX](?=[34][57]0)|(?<![0-9])(?:990FX|990X|970|980G|760G|770|780G|785G|790FX|790GX|790X|870|880G|890FX|890GX)|P55|P[34]5|P43|G[34][135]|A(?:55|58|68H|75|78|85X?|88X))(?:([34][57]0)|(?![0-9]))/i;
 
 /** Boards with one module per channel; everything else keeps the slot count of the preset. */
-const TWO_SLOT_BOARDS = /\b(APEX|TACHYON|IMPACT|UNIFY-X|KINGPIN|DARK|AQUA OC|OC FORMULA|ITX|MAXIMUS XI GENE|Z[67]90 GENE|SOC FORCE LN2)\b|M-(?:HVS|DGS|HDS|HDV|DVS|VS|DGV)\b|-I\b|\bI AORUS\b/i;
+const TWO_SLOT_BOARDS = /\b(APEX|TACHYON|IMPACT|UNIFY-X|KINGPIN|DARK|AQUA OC|OC FORMULA|ITX|STX|MAXIMUS XI GENE|Z[67]90 GENE|SOC FORCE LN2)\b|M-(?:HVS|DGS|HDS|HDV|DVS|VS|DGV)\b|-I\b|\bI AORUS\b/i;
 const NOT_TWO_SLOT = /\bZ(97|87|170)M? OC FORMULA\b/i;
 
 export interface Platform {

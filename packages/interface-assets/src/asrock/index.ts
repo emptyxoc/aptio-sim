@@ -178,7 +178,7 @@ function readTable(r: ByteReader, pe: PeInfo, moduleGuid: string, names: Map<num
   for (const [i, guid] of iconNames.slice(0, icons).entries()) {
     styles.push({ style: 0, property: 0, name: `rowIconName:${i}`, nameStatus: 'proven', value: guid, raw: new Uint8Array(0) });
   }
-  const colours = { ...rowColours(r, pe, a === 'blocks' ? null : shift(a, 0x2ec)), ...textColours(r, pe) };
+  const colours = { ...rowColours(r, pe, a === 'blocks' ? null : shift(a, 0x2ec)), ...textColours(r, pe), ...tabColours(r, pe) };
   {
     for (const [name, c] of Object.entries(colours)) {
       styles.push({ style: 0, property: 0, name: `colour.${name}`, nameStatus: 'proven', value: c.value, raw: r.slice(c.at, 4) });
@@ -193,7 +193,7 @@ function readTable(r: ByteReader, pe: PeInfo, moduleGuid: string, names: Map<num
  * Colours of plain and grayed text: the function that writes a string tests bit 12 of its flags,
  * `test dword [rsp+A0h], 1000h; je`, then loads the grayed colour, and last the normal one before the background
  * `FEFEFE`, which stands for "none" (B460, J3455, Z790, Z890, X870E). On the light Z890 AQUA the normal colour is a register cleared
- * at the start of the function, so black. The active tab: `mov eax, colour; movzx r8d, word [r8+64h]` (Z890).
+ * at the start of the function, so black.
  */
 function textColours(r: ByteReader, pe: PeInfo): Record<string, { value: number; at: number }> {
   const d = r.data;
@@ -202,7 +202,6 @@ function textColours(r: ByteReader, pe: PeInfo): Record<string, { value: number;
   for (const s of pe.sections) {
     if (!s.executable) continue;
     for (let at = s.start; at + 0x80 < s.end; at++) {
-      if (!out['tabActive'] && d[at] === 0xb8 && d[at + 4] === 0 && r.startsWith(at + 5, [0x45, 0x0f, 0xb7, 0x40, 0x64]) && r.u32(at + 1) > 0xff) out['tabActive'] = { value: 0xff000000 + r.u32(at + 1), at: at + 1 };
       if (out['text'] || d[at] !== 0xf7 || !r.startsWith(at, [0xf7, 0x84, 0x24, 0xa0, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x74])) continue;
       const loads: { value: number; at: number }[] = [];
       for (let k = at + 13; k < at + 0x48; k++) {
@@ -226,6 +225,42 @@ function textColours(r: ByteReader, pe: PeInfo): Record<string, { value: number;
         : between.filter((c) => register(c) !== register(loads[last]!)).pop();
       if (last >= 2) out['text'] = opaque(plain ?? loads[last - 1]!);
       else for (let k = at - 0x20; k < at; k++) if (k > 0 && r.startsWith(k, [0x45, 0x33, 0xd2])) out['text'] = { value: 0xff000000, at: k };
+    }
+  }
+  return out;
+}
+
+/**
+ * Text of the tabs. The menu bar takes the pictures of tab i with `imul r64, r64, 34h`; its first loop makes the tabs and passes
+ * `mov dword [rsp+48h], colour`, the colour under the pointer. The second loop writes the names: `test al/cl, 2` asks for the chosen
+ * tab, whose colour is the next constant that is not white. The others are white, or `xor ecx, ecx; call` on a light design, so black.
+ * Seen in every image with these tables from X99 to X870E: 00EAFF mostly, FF0000 on B450 Gaming K4, FFD000 on Z170 OC Formula.
+ */
+export function tabColours(r: ByteReader, pe: PeInfo): Record<string, { value: number; at: number }> {
+  const d = r.data;
+  const out: Record<string, { value: number; at: number }> = {};
+  const set = (name: string, at: number): void => { out[name] ??= { value: 0xff000000 + r.u32(at), at }; };
+  for (const s of pe.sections) {
+    if (!s.executable) continue;
+    for (let at = s.start; at + 0x500 < s.end; at++) {
+      if (d[at + 1] !== 0x6b || d[at + 3] !== 0x34 || (d[at]! & 0xf8) !== 0x48 || d[at + 2]! < 0xc0) continue;
+      let hover = -1;
+      for (let k = at + 4; k < at + 0x80 && hover < 0; k++) if (r.startsWith(k, [0xc7, 0x44, 0x24, 0x48]) && d[k + 7] === 0) hover = k + 4;
+      if (hover < 0) continue;
+      set('tabHover', hover);
+      for (let k = hover; k < at + 0x480; k++) {
+        const test = d[k] === 0xa8 && d[k + 1] === 2 ? k + 2 : d[k] === 0xf6 && d[k + 1] === 0xc1 && d[k + 2] === 2 ? k + 3 : -1;
+        if (test < 0 || (d[test]! & 0xfe) !== 0x74) continue;
+        for (let t = test + 2; t < test + 0x60; t++) {
+          const load = d[t]! >= 0xb8 && d[t]! <= 0xbb ? t + 1 : r.startsWith(t, [0xc7, 0x84, 0x24, 0x90, 0, 0, 0]) ? t + 7 : d[t] === 0x05 && d[t - 5] === 0x25 ? t + 1 : -1;
+          if (load > 0 && d[load + 3] === 0 && r.u32(load) > 0xfff) {
+            set(r.u32(load) === 0xffffff ? 'tabText' : 'tabActive', load);
+            t = load + 3;
+          } else if (r.startsWith(t, [0x33, 0xc9, 0xe8])) out['tabText'] ??= { value: 0xff000000, at: t };
+        }
+        break;
+      }
+      return out;
     }
   }
   return out;

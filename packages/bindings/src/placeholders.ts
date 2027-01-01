@@ -110,6 +110,28 @@ function afterColon(x: Input): string | null {
   return null;
 }
 
+/**
+ * X300M-STX has the same lines with an empty value of their own, which the setup driver writes with "%s %s", "%X/%X" and
+ * "%4ld MB (DDR4-%d)". It changes the channel line when an even number of slots is filled.
+ */
+function besideLabel(x: Input, valueText: string): string | null {
+  const { row, model, state } = x;
+  if (model.interface.vendor !== 'asrock' || row.kind !== 'text' || row.formId !== model.rootMenu[0]?.formId) return null;
+  if (valueText === 'Single-Channel Memory Mode') {
+    return isUnknown(state, 'memory.') ? null : valueText.replace('Single', state.memory.slots.filter((s) => s.populated).length % 2 ? 'Single' : 'Dual');
+  }
+  if (valueText !== '' && valueText !== 'None') return null;
+  const slot = /^DDR\d_([A-D]\d)$/.exec(row.prompt);
+  if (slot) {
+    const found = isUnknown(state, 'memory.') ? undefined : listedSlot(x, slot[1]!);
+    return found?.populated ? `${String(found.capacityMB).padStart(4)} MB (${state.memory.generation}-${state.memory.speedMTs})` : null;
+  }
+  const line = /^(?:UEFI Version|Microcode Update)$/.test(row.prompt) ? AFTER_COLON.find(([, label]) => label.test(row.prompt)) : undefined;
+  if (!line || (line[0] && isUnknown(state, line[0]))) return null;
+  const value = line[2](x, /.*/.exec(row.prompt)!);
+  return value === null ? null : String(value);
+}
+
 const slotAt = (state: HardwareState, name: string): MemorySlot | undefined => {
   const { slots } = state.memory;
   return slots.find((s) => s.label.toUpperCase().endsWith(name)) ?? slots['ABCD'.indexOf(name[0]!) * 2 + Number(name[1]) - 1];
@@ -209,6 +231,8 @@ export function fillPlaceholders(row: Pick<PageRow, 'prompt' | 'valueText' | 'he
   }
   const colon = afterColon({ state, model, row: info, raw: row.prompt });
   if (colon !== null) return { prompt: colon, known: true };
+  const beside = besideLabel({ state, model, row: info, raw: row.prompt }, row.valueText);
+  if (beside !== null) return { valueText: beside, known: true };
   const [inPrompt, inValue] = [hasSpec(row.prompt), hasSpec(row.valueText)];
   if (!inPrompt && !inValue) return null;
   let values: Values = [];
