@@ -86,6 +86,7 @@ for (const [id, themes, preferred] of [
       expect(count('zeroIsAuto')).toBeGreaterThan(count('oneIsNormal'));
       expect(count('listed')).toBeGreaterThan(70);
       expect(count('steps')).toBeGreaterThan(20);
+      expect(texts.find((g) => g.widget === 'graphics-clock')?.text).toBe(/x870/i.test(id) ? '400,4500' : undefined);
       expect(texts.length).toBeLessThan(1200);
     });
 

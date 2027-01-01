@@ -138,6 +138,25 @@ export function smbiosText(s: SmbiosStructure | undefined, field: number): strin
   return text && !isPlaceholder(text) ? text : null;
 }
 
+/** The texts of the system, board and chassis tables, "To be filled by O.E.M." included: a setup shows that as well. */
+export function boardTexts(table: readonly SmbiosStructure[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  const fields: [number, string, [number, string][]][] = [
+    [1, 'system', [[4, 'manufacturer'], [5, 'product'], [6, 'version'], [7, 'serial'], [0x19, 'sku'], [0x1a, 'family']]],
+    [2, 'board', [[4, 'manufacturer'], [5, 'product'], [6, 'version'], [7, 'serial']]],
+    [3, 'chassis', [[4, 'manufacturer'], [6, 'version'], [7, 'serial'], [8, 'asset']]],
+  ];
+  for (const [type, name, list] of fields) {
+    const s = table.find((x) => x.type === type);
+    for (const [field, key] of list) {
+      const n = s?.fields[field];
+      const text = n ? s!.strings[n - 1]?.trim() : undefined;
+      if (text) out[`${name}.${key}`] = text;
+    }
+  }
+  return out;
+}
+
 export function isPlaceholder(text: string): boolean {
   return /^(to be filled|default string|system (manufacturer|product name|version|serial number)|not (specified|applicable|available)|chassis (manufacture|version|serial number)|(none|n\/a|x+|0+|\W+|oem|o\.e\.m\.?|unknown|invalid|empty|mb-1234567890|asset-1234567890|sku|rev .*x)$)/i.test(text.trim());
 }
@@ -197,6 +216,21 @@ export function readUefiRevision(image: ImageModules): Found<string> | null {
         return { value: `${revision >>> 16}.${Math.floor(minor / 10)}${minor % 10 ? `.${minor % 10}` : ''}`, moduleGuid: m.guid, offset: i };
       }
     }
+  }
+  return null;
+}
+
+/**
+ * Version of Intel's Management Engine. Its manifests start with the vendor number 8086h at 10h, "$MN2" at 1Ch and four
+ * 16-bit numbers at 24h. The first one belongs to the engine itself, later ones also to the chipset's other parts.
+ */
+export function readMeVersion(bytes: Uint8Array): { text: string; offset: number } | null {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = indexOfText(bytes, '$MN2'), tries = 0; at >= 0 && tries < 64; at = indexOfText(bytes, '$MN2', at + 4), tries++) {
+    const start = at - 0x1c;
+    if (start < 0 || at + 16 > bytes.length || v.getUint32(start + 0x10, true) !== 0x8086) continue;
+    const parts = [8, 10, 12, 14].map((o) => v.getUint16(at + o, true));
+    if (parts[0]! > 0 && parts[0]! < 30 && parts[1]! < 100 && parts[2]! < 1000) return { text: parts.join('.'), offset: start };
   }
   return null;
 }

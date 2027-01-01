@@ -80,6 +80,19 @@ const AM5: readonly Field[] = [
   { offset: 156, width: 2, value: (s) => s.cpu.cores },
 ];
 
+/**
+ * Older AM5 firmware has most fields one byte earlier, and the numbers of dies and cores as five single bytes whose
+ * place differs. Read from the driver that fills them: MS-7E28 A.61 (107), MS-7E27 1.61 (121), MS-7D70 1.J3 (125).
+ */
+function earlyAm5(widths: ReadonlyMap<number, number>): Field[] | null {
+  const byte = (offset: number): boolean => widths.get(offset) === 1;
+  let first = 100;
+  while (first < 200 && ![0, 1, 2, 3, 4].every((n) => byte(first + n))) first++;
+  if (first === 200 || ![1, 13, 18, 19, 57, 64].every(byte)) return null;
+  const place = (offset: number): number => offset >= 148 ? first + (offset - 148) / 2 : offset >= 76 ? offset - 19 : offset >= 14 ? offset - 1 : offset;
+  return AM5.filter((f) => f.offset !== 7).map(({ width, ...f }) => ({ ...f, offset: place(f.offset), ...(width && f.offset < 148 && { width }) }));
+}
+
 type Model = Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores'>;
 
 function storesOf(model: Model): Map<string, { id: string; widths: Map<number, number>; digital: number[] }> {
@@ -114,8 +127,9 @@ export function findMsiBytes(model: Model): DetectedByte[] {
   for (const { id, widths, digital } of storesOf(model).values()) {
     const am5 = widths.get(148) === 2 && widths.has(19);
     const am4 = !am5 && widths.has(1) && widths.has(38) && widths.has(72) && widths.has(89);
-    if (!am4 && !am5) continue;
-    for (const f of am5 ? AM5 : AM4) {
+    const fields = am5 ? AM5 : am4 ? AM4 : earlyAm5(widths);
+    if (!fields) continue;
+    for (const f of fields) {
       // A place the forms use with another width belongs to a layout that is not known.
       const width = widths.get(f.offset);
       if (width === undefined || width !== (f.width ?? 1)) continue;

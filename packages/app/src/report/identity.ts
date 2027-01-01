@@ -1,6 +1,6 @@
 import type { AnalysisResult, Confidence, FirmwareIdentity, FirmwareModel, Origin } from '@aptio/contracts';
 
-export type IdentityField = keyof FirmwareIdentity;
+export type IdentityField = Exclude<keyof FirmwareIdentity, 'boardTables'>;
 
 export const IDENTITY_FIELDS: { id: IdentityField; label: string }[] = [
   { id: 'manufacturer', label: 'Board manufacturer' },
@@ -15,6 +15,8 @@ export const IDENTITY_FIELDS: { id: IdentityField; label: string }[] = [
   { id: 'buildTime', label: 'Build time' },
   { id: 'signOn', label: 'Sign-on text' },
   { id: 'uefiVersion', label: 'UEFI version' },
+  { id: 'meVersion', label: 'Management Engine' },
+  { id: 'agesaVersion', label: 'AGESA version' },
 ];
 
 export interface IdentityRow {
@@ -36,8 +38,9 @@ const asText = (value: string | string[] | null): string | null => {
 };
 
 export function identityRows(identity: FirmwareIdentity, overrides: Record<string, string>): IdentityRow[] {
-  return IDENTITY_FIELDS.map(({ id, label }) => {
-    const entry = identity[id];
+  // Intel files have no AGESA and AMD files no Management Engine: no line for what cannot be there.
+  return IDENTITY_FIELDS.filter(({ id }) => identity[id] !== undefined || (id !== 'meVersion' && id !== 'agesaVersion')).map(({ id, label }) => {
+    const entry = identity[id] ?? { value: null, confidence: 'low' as const, origin: { tag: 'extracted' as const }, source: 'Not found' };
     const found = asText(entry.value);
     const own = overrides[id];
     const overridden = own !== undefined && own !== '';

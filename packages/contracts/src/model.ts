@@ -51,6 +51,14 @@ export interface FirmwareIdentity {
   chipset: Sourced;
   cpuFamilies: Sourced<string[]>;
   uefiVersion: Sourced;
+  /** Firmware of Intel's Management Engine in the same file, as "16.1.40.2765". Left out when there is none. */
+  meVersion?: Sourced;
+  /** AMD's reference code, as "ComboAM4v2PI 1.2.0.7". Left out when there is none. */
+  agesaVersion?: Sourced;
+  /** "DDR4" or "DDR5", when the speeds on offer are all of one kind. */
+  memoryType?: Sourced<'DDR3' | 'DDR4' | 'DDR5'>;
+  /** Texts of the SMBIOS tables as they stand in the file, by names such as "board.product". */
+  boardTables?: Sourced<Record<string, string>>;
 }
 
 export type Vendor = 'gigabyte' | 'msi' | 'asus' | 'asrock' | 'ami' | 'other';

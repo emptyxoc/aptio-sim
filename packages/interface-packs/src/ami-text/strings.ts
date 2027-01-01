@@ -39,7 +39,9 @@ const TEXTS: [keyof SetupTexts, RegExp][] = [
   ['failsafeTitle', /^load fail-?safe defaults$/i], ['failsafeText', /^load fail-?safe defaults\?$/i],
   ['userTitle', /^restore user defaults$/i], ['userText', /^restore user defaults\?$/i],
   ['saveUserTitle', /^save values as user defaults$/i], ['saveUserText', /^save configuration\?$/i],
-  ['invalidTitle', /^(?:invalid (?:input )?range|warning)$/i],
+  // The message record of AMITSE names these two texts (P8Z77-V 3da70).
+  ['invalidTitle', /^warning$/i], ['invalidText', /^invalid (?:input )?range$/i],
+  ['adjustedText', /^invalid input, auto adjusted!$/i],
   ['warningTitle', /^warning!?$/i],
   ['helpTitle', /^general help$/i],
 ];

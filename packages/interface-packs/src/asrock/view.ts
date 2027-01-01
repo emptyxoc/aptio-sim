@@ -10,7 +10,7 @@ import { SetupExtras } from '../shared/extras.ts';
 import type { AsrockTarget } from './easy.ts';
 import { AsrockEasy } from './easy.ts';
 import type { RowFont } from './profile.ts';
-import { COLOUR, INFERRED, inPictureOrder, KEY_MAP, NOT_DRAWN, Style, isSeparator, numberText, openFonts, splitHelp, textParts } from './profile.ts';
+import { COLOUR, INFERRED, inPictureOrder, KEY_MAP, NOT_DRAWN, Style, isSeparator, openFonts, splitHelp, textParts } from './profile.ts';
 
 const AMITSE = 'B1DA0ADF-4F77-4070-A88E-BFFE1C60529A';
 /** AMI's stock "Chipset" form set. */
@@ -550,8 +550,6 @@ export class AsrockView implements PackView {
       return row.kind === 'date' ? `[${two(parts[1])}/${two(parts[2])}/${String(parts[0]).padStart(4, '0')}]` : `[${two(parts[0])}:${two(parts[1])}:${two(parts[2])}]`;
     }
     if (row.kind === 'checkbox' && typeof v === 'boolean') return v ? this.#strings.enabled : this.#strings.disabled;
-    const special = numberText(row);
-    if (special !== null) return special;
     if (row.kind === 'numeric' && row.valueText === '' && typeof v === 'number') return formatNumber(v, row.question?.radix ?? 'dec');
     if (row.kind === 'orderedList' && Array.isArray(v)) return v.map((x) => row.options?.find((o) => o.value === x)?.text ?? String(x)).join(', ');
     return plainText(row.valueText).replaceAll('\n', ' ');

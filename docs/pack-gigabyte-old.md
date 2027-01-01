@@ -15,7 +15,8 @@ Sources of the pictures:
 - https://www.eteknix.com/gigabyte-z97x-soc-lga-1150-sub-zero-overclocking-review/4/
 - https://pcper.com/2014/06/gigabyte-z97x-soc-force-motherboard-review/5/
 
-Colours of the grid, the logo and the light AERO look are read from each file. The theme drivers of the B850 boards are found by their structure
+Colours of the grid, the information panel, the tabs and the scroll bar, the logo and the light AERO and VISION looks are read from each file.
+On VISION the colour of the help text is a guess: it takes the colour of the panel's values. The theme drivers of the B850 boards are found by their structure
 (`gigabyte-old/themes.ts`). X99, X399 and AM4 call the second tab "Main" or "System" as the file does; manuals differ in places.
 
 ## Skin file (Z77, Z97)

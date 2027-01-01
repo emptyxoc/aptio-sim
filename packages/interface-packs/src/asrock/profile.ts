@@ -109,15 +109,6 @@ export function textParts(text: string): TextPart[] {
   return out;
 }
 
-/** `{fN#` in the name of a number gives its decimals, `{a1#` writes 0 as "Auto". Null for any other row. */
-export function numberText(row: PageRow): string | null {
-  if (row.kind !== 'numeric' || typeof row.value !== 'number') return null;
-  const codes = splitMarkup(row.prompt).flatMap((r) => r.codes);
-  if (row.value === 0 && codes.includes('{a1#')) return 'Auto';
-  const decimals = Number(/^\{f([1-6])#$/.exec(codes.find((c) => c.startsWith('{f')) ?? '')?.[1] ?? 0);
-  return decimals === 0 ? null : (row.value / 10 ** decimals).toFixed(decimals);
-}
-
 export const isSeparator = (row: PageRow): boolean => row.kind === 'subtitle' && row.prompt.trim() === 'STR_LINE';
 
 /** One style table: numbers and pictures by the names the reader gave them. */

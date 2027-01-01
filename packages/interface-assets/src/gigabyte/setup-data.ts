@@ -5,6 +5,8 @@ import { rvaToOffset } from './pe.ts';
 
 /** Page name of the records that say how a number setting is written. Widget: `<store offset>:<width>:<prompt id>`. */
 export const NUMBER_TEXT_PAGE = 'gigabyte/number-text';
+/** Widget of the record with the limits of AMD's graphics clock: value = highest, text = lowest and highest in MHz. */
+export const GRAPHICS_CLOCK = 'graphics-clock';
 /** Page name of the record with the form that fills the information panel. */
 export const PANEL_PAGE = 'gigabyte/info-panel';
 
@@ -21,6 +23,23 @@ function find(data: Uint8Array, bytes: readonly number[], from = 0): number {
     if (bytes.every((b, k) => b < 0 || data[i + k] === b)) return i;
   }
   return -1;
+}
+
+/**
+ * The driver fills the limits of ratios and timings by code, as {flags, lowest, highest, step, divisor, default}. Only those of the graphics
+ * clock are single constants: mov dword [rbx + n + 4], lowest / mov [rbx + n + 8], highest / mov [rbx + n], 21h (Auto, MHz).
+ * X870 AORUS TACHYON ICE F10 ff60, X670E AORUS MASTER F9 ee78, B550 AORUS PRO AX F16a eddb.
+ */
+function readGraphicsClock(data: Uint8Array): { min: number; max: number; at: number } | null {
+  const u32 = (o: number): number => (data[o]! | (data[o + 1]! << 8) | (data[o + 2]! << 16) | (data[o + 3]! << 24)) >>> 0;
+  const store = (o: number): boolean => data[o] === 0xc7 && (data[o + 1]! & 0xf8) === 0x80 && data[o + 1] !== 0x84;
+  for (let i = 0; i + 64 < data.length; i++) {
+    if (!store(i) || !store(i + 10) || u32(i + 12) !== u32(i + 2) + 4) continue;
+    const [min, max] = [u32(i + 6), u32(i + 16)];
+    if (min < 100 || max <= min || max > 20_000) continue;
+    for (let k = i + 20; k < i + 48; k++) if (store(k) && u32(k + 2) === u32(i + 2) - 4 && u32(k + 6) === 0x21) return { min, max, at: i };
+  }
+  return null;
 }
 
 /**
@@ -41,6 +60,8 @@ function find(data: Uint8Array, bytes: readonly number[], from = 0): number {
 export function readNumberTexts(m: FirmwareModule, r: ByteReader, data: Uint8Array, pe: PeImage): GeometryRecord[] {
   if (find(data, SERVICE) < 0) return [];
   const out: GeometryRecord[] = [];
+  const clock = readGraphicsClock(data);
+  if (clock) out.push({ page: NUMBER_TEXT_PAGE, widget: GRAPHICS_CLOCK, property: 'limits', value: clock.max, text: `${clock.min},${clock.max}`, origin: { tag: 'extracted', moduleGuid: m.guid, offset: clock.at } });
   const put = (widget: string, property: string, value: number, offset: number): void => {
     out.push({ page: NUMBER_TEXT_PAGE, widget, property, value, origin: { tag: 'extracted', moduleGuid: m.guid, offset } });
   };

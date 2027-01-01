@@ -324,7 +324,7 @@ export class EzMode extends StoredWindow {
     const stored = fan.points.map((x) => ({ t: value(x.t[0]!.key), duty: value(x.duty[0]!.key) }));
     const own = fan.profile && session.getValue(fan.profile.row.key);
     const name = (['standard', 'silent', 'turbo', 'full'] as const).find((k) => fan.profile?.values[k] !== undefined && fan.profile.values[k] === own);
-    return name ? profileCurve(name, stored) : stored;
+    return name ? profileCurve(name, stored, fan.curves) : stored;
   }
 
   #curve(p: Painter, r: Rect, s: Style, points: CurvePoint[]): void {

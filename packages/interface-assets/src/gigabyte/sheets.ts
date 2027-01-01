@@ -135,11 +135,60 @@ export function readGrid(m: FirmwareModule, data: Uint8Array): GeometryRecord[] 
     for (let i = o - 5; i < o + 16; i++) if (data[i]! >= 0xb8 && data[i]! <= 0xbf && data[i + 4] === 0xff) { colour = r.u32(i + 1); break; }
     for (let i = o + 6; i < o + 24 && kind === 0; i++) if (data[i] === 0x0f && (data[i + 1] === 0x44 || data[i + 1] === 0x45)) kind = data[i + 1]!;
     if (colour === null || kind === 0) continue;
-    if (kind === 0x44) { put('colours', 'heading', colour, o); break; }
+    if (kind === 0x44) {
+      put('colours', 'heading', colour, o);
+      // The ordinary colour was loaded further up: mov ebx, colour (light VISION boards), or ebx, -1 for white.
+      for (let i = o - 3; i > Math.max(0, o - 0x400); i--) {
+        if (data[i] === 0x83 && data[i + 1] === 0xcb && data[i + 2] === 0xff) break;
+        if (data[i] === 0xbb && data[i + 4] === 0xff) { put('colours', 'text', r.u32(i + 1), i); break; }
+      }
+      break;
+    }
     put('colours', 'heading', 0xffffffff, o);
     put('colours', 'text', colour, o);
     for (let i = o + 12; i < o + 32; i++) if (data[i] === 0x0f && data[i + 1] === 0xba && data[i + 3] === 0x0a) { put('colours', 'grayed', data[i + 6] === 0xba ? r.u32(i + 7) : colour, i); break; }
     break;
+  }
+  // VISION and its like, with colours of their own for the panel, the open tab and the track of the scroll bar, and another place for the clock.
+  const colourNear = (from: number, to: number, op: readonly number[], back = false): { value: number; at: number } | null => {
+    for (let i = back ? to : from; back ? i >= from : i < to; i += back ? -1 : 1) {
+      if (i >= 0 && i + op.length + 4 <= data.length && data[i + op.length + 3] === 0xff && op.every((b, k) => data[i + k] === b)) return { value: r.u32(i + op.length), at: i };
+    }
+    return null;
+  };
+  const loads = (number: number): number => { for (let o = 0; o + 64 <= data.length; o++) if (data[o] === 0xb9 && r.u32(o + 1) === number) return o; return -1; };
+  const line = loads(0x50803);
+  if (line >= 0) {
+    const edx = [0xba];
+    const head = colourNear(line - 0x40, line, edx, true);
+    const label = colourNear(line, line + 0x80, edx);
+    const value = label && colourNear(label.at + 5, label.at + 0x50, edx);
+    if (head && label) {
+      put('colours', 'panelHead', head.value, head.at);
+      put('colours', 'panelLabel', label.value, label.at);
+      if (value) put('colours', 'panelValue', value.value, value.at);
+    }
+  }
+  for (let o = 0; o + 0x90 <= data.length; o++) {
+    if (data[o] !== 0x41 || data[o + 1] !== 0xb9 || r.u32(o + 2) !== 0x50c04) continue;
+    const active = colourNear(o + 6, o + 0x78, [0xbf], true);
+    if (active) put('colours', 'tabActive', active.value, active.at);
+    break;
+  }
+  // The track is filled just before its two ends: mov r8d, colour.
+  const cap = out.find((g) => g.widget === 'colours' && g.property === 'cap')?.origin.offset;
+  const track = cap === undefined ? null : colourNear(cap - 0x40, cap - 6, [0x41, 0xb8], true);
+  if (track) put('colours', 'track', track.value, track.at);
+  const clock = loads(0x54603);
+  if (clock >= 0) {
+    const numbers: { value: number; at: number }[] = [];
+    for (let i = clock + 5; i < clock + 0x80 && numbers.length < 3; i++) if (data[i] === 0xb9 && r.has(i, 5) && r.u32(i + 1) < 0x400) { numbers.push({ value: r.u32(i + 1), at: i }); i += 4; }
+    const [date, x, time] = numbers;
+    if (date && x && time && date.value >= 12 && time.value > date.value && time.value < 64 && x.value > 0x100) {
+      put('clock', 'date', date.value, date.at);
+      put('clock', 'x', x.value, x.at);
+      put('clock', 'time', time.value, time.at);
+    }
   }
   // The page is cleared after picture 0x56600 is fetched: xor edx, edx; mov r8d, colour. Only the light AERO design has one.
   for (let o = 0; o + 64 <= data.length; o++) {

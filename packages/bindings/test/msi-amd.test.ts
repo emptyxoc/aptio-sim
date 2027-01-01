@@ -50,6 +50,14 @@ describe('what the MSI driver finds out about an AMD processor', () => {
     expect([14, 20, 76, 78, 148].map((o) => value(am5, s, o))).toEqual([0x42, 0, 0, 1, 1]);
   });
 
+  it('knows the layout of older AM5 firmware', () => {
+    const early = makeModel([{ id: 1, title: 'OC', items: [...[1, 13, 18, 19, 26, 57, 58, 59, 60, 64, 107, 108, 109, 110, 111].map((o) => byte(o)), byte(14, 2)] }]);
+    const s = cpu('A60F12', 'AMD Ryzen 9 7950X', 16, 'A620');
+    expect([1, 13, 14, 15, 18, 19, 57, 59].map((o) => value(early, s, o))).toEqual([2, 2, 0xfa, 0x43, 1, 1, 0, 1]);
+    expect([107, 108, 109, 110, 111].map((o) => value(early, s, o))).toEqual([2, 1, 1, 8, 16]);
+    expect(value(early, cpu('A60F12', 'AMD Ryzen 7 7800X3D'), 19)).toBe(0);
+  });
+
   it('leaves an unknown layout alone', () => {
     expect(findMsiBytes(makeModel([{ id: 1, title: 'OC', items: [byte(1), byte(2)] }]))).toEqual([]);
   });

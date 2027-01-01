@@ -705,8 +705,7 @@ export class Click5View implements PackView {
 
     const o = c.overlay;
     const typed = o?.kind === 'number' && o.row.key === row.key ? o.input.text : null;
-    const auto = this.#isAuto(row);
-    const shown = typed ?? (auto ? this.#texts.find('Auto') ?? 'Auto' : this.#value(row));
+    const shown = typed ?? this.#value(row);
     if (shown === '' && typed === null) return;
     // Click BIOS 4: 19 letters between brackets, with dots when cut; 19 without brackets, simply cut.
     const old = this.#old;
@@ -719,7 +718,7 @@ export class Click5View implements PackView {
     if (typed !== null) p.rect({ x: list.value + this.#font.width(typed) + 1, y: top + 3, width: 1, height: 13 }, WHITE);
     const box = { x: at, y: top, width: Math.max(20, this.#font.width(text)), height: this.#m.line };
     if (row.valueOrigin.tag === 'simulated' || row.kind === 'date' || row.kind === 'time') p.mask(box);
-    p.region({ id: `value:${row.key}`, role: 'value', rect: box, label: shown, rowKey: row.key, origin: auto ? INFERRED.auto : row.valueOrigin }, {
+    p.region({ id: `value:${row.key}`, role: 'value', rect: box, label: shown, rowKey: row.key, origin: row.valueOrigin }, {
       click: (b) => { if (b !== 0) this.#right(b); else if (row.selectable) { c.focus(index); c.activate(row); } }, cursor: 'pointer',
     });
   }
@@ -746,11 +745,6 @@ export class Click5View implements PackView {
   }
 
   #bracket(row: PageRow): boolean { return row.kind === 'oneOf' || row.kind === 'checkbox' || row.kind === 'orderedList' || row.kind === 'date' || row.kind === 'time'; }
-
-  /** Numbers of the overclocking menu show "Auto" for 0. */
-  #isAuto(row: PageRow): boolean {
-    return row.kind === 'numeric' && row.value === 0 && row.valueText.trim().replace(/^0+$/, '') === '' && this.#menuOf(1) === this.controller.tabBar.index;
-  }
 
   #value(row: PageRow): string { return rowValue(row, this.controller, this.#texts, this.#old); }
 

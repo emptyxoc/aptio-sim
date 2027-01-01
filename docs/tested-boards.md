@@ -1,10 +1,10 @@
 # Boards tested
 
-State of 28 December 2026. Each of these 222 BIOS files opens, and every page the menus reach is drawn without a fault. Most looks were
+State of 1 January 2027. Each of these 252 BIOS files opens, and every page the menus reach is drawn without a fault. Most looks were
 checked by eye only; the notes of each interface in this folder say what was compared with pictures of a real screen.
 Two modified files were tested as well and are not listed. The files themselves are not part of this project.
 
-## Gigabyte (57)
+## Gigabyte (60)
 
 | Board | BIOS file | AMI core | Interface |
 |---|---|---|---|
@@ -26,6 +26,7 @@ Two modified files were tested as well and are not listed. The files themselves 
 | GA-990FX-GAMING | 990FXG.F2 | 4.06 | gigabyte-z77 |
 | GA-990X-Gaming SLI-CF | 990XGSLI.F1 | 4.06 | gigabyte-z77 |
 | GA-IMB310TN | IMB310TN.F13 | 5.13 | ami-text |
+| H97-HD3 | H97HD3.F9c | 4.06 | gigabyte-z77 |
 | MB10-DS0 / MB10-DS1 | flashabl.ROM | 5.11 | ami-text |
 | BRIX with Celeron J3455 (MZAPLBP-00) | image.bin | 5.12 | ami-text |
 | H61M-S2PV | H61MS2PV.Fid | 4.06 | gigabyte-z77 |
@@ -57,16 +58,18 @@ Two modified files were tested as well and are not listed. The files themselves 
 | Z170-HD3P-CF | Z170HD3P.22g | 5.12 | gigabyte-edge |
 | Z170X-Gaming 7 | Z170XG7.F21 | 5.12 | gigabyte-edge |
 | Z170X-SOC Force-CF | Z170XSF.20k | 5.12 | gigabyte-edge |
+| Z270X-UD5-CF | Z270XUD5.F6d | 5.12 | gigabyte-edge |
 | Z370 HD3P-CF | Z370HD3P.14b | 5.12 | gigabyte-edge |
 | Z390 AORUS XTREME-CF | Z390AORUSXTREME.F10 | 5.13 | gigabyte-classic |
 | Z490 AORUS ELITE | Z490AORUSELITE.F25a | 5.17 | gigabyte-classic |
 | Z490 AORUS MASTER | Z490AORUSMASTER.F24c | 5.17 | gigabyte-classic |
+| Z590I VISION D | Z590IVISIOND.F9 | 5.19 | gigabyte-classic |
 | Z790 AORUS ELITE AX | Z790AORUSELITEAX11.FP | 5.27 | gigabyte-uc |
 | Z790 UD AX | Z790UDAX.F6 | 5.27 | gigabyte-classic |
 | Z890 AORUS MASTER AI TOP | Z890AMASTERAITOP.F21b | 5.32 | gigabyte-uc2 |
 | Z890 AORUS TACHYON DUO X ICE | Z890ATACHYONDXE.F2 | 5.32 | gigabyte-uc2 |
 
-## ASUS (69)
+## ASUS (71)
 
 | Board | BIOS file | AMI core | Interface |
 |---|---|---|---|
@@ -124,9 +127,11 @@ Two modified files were tested as well and are not listed. The files themselves 
 | ROG MAXIMUS XI APEX | ROG-MAXIMUS-XI-APEX-ASUS-1602.CAP | 5.13 | asus-z97 |
 | ROG MAXIMUS XI GENE | ROG-MAXIMUS-XI-GENE-ASUS-1602.CAP | 5.13 | asus-z97 |
 | ROG MAXIMUS XII APEX | ROG-MAXIMUS-XII-APEX-ASUS-3401.CAP | 5.17 | asus-z97 |
+| ROG MAXIMUS XIII APEX | ROG-MAXIMUS-XIII-APEX-ASUS-2501.CAP | 5.19 | asus-z97 |
 | ROG MAXIMUS Z690 APEX | ROG-MAXIMUS-Z690-APEX-ASUS-4601.CAP | 5.27 | asus-z97 |
 | ROG MAXIMUS Z790 APEX ENCORE | ROG-MAXIMUS-Z790-APEX-ENCORE-ASUS-2301.CAP | 5.27 | asus-z97 |
 | ROG MAXIMUS Z890 APEX | ROG-MAXIMUS-Z890-APEX-ASUS-3402.CAP | 5.32 | asus-z890 |
+| ROG MAXIMUS Z890 APEX | ROG-MAXIMUS-Z890-APEX-ASUS-3503.CAP | 5.32 | asus-z890 |
 | ROG RAMPAGE VI EXTREME | ROG-RAMPAGE-VI-EXTREME-ASUS-4401.CAP | 5.13 | asus-z97 |
 | ROG STRIX B760-F GAMING WIFI | ROG-STRIX-B760-F-GAMING-WIFI-ASUS-1860.CAP | 5.27 | asus-z97 |
 | ROG STRIX X870E-E GAMING WIFI | ROG-STRIX-X870E-E-GAMING-WIFI-ASUS-2604.CAP | 5.26 | asus-z890 |
@@ -140,7 +145,7 @@ Two modified files were tested as well and are not listed. The files themselves 
 | Z97-A | Z97-A-ASUS-3503.CAP | 4.06 | asus-z97 |
 | Z170-DELUXE | Z170-DELUXE-ASUS-3801.CAP | 5.12 | asus-z97 |
 
-## ASRock (44)
+## ASRock (48)
 
 | Board | BIOS file | AMI core | Interface |
 |---|---|---|---|
@@ -164,6 +169,7 @@ Two modified files were tested as well and are not listed. The files themselves 
 | B650E Taichi | B650ETC3.16.ROM | 5.35 | asrock-advanced |
 | B650M Pro RS | B65MPRS4.60.ROM | 5.41 | asrock-advanced |
 | B660M Pro RS | B660M-Pro-RS_15.03.ROM | 5.27 | asrock-advanced |
+| B850M-X | B85MX_4.43.ROM | 5.41 | asrock-advanced |
 | C2550D4I | C255D4I2.50 | 5.06 | ami-text |
 | E350M1 | E350M12.10 | 4.06 | asrock-old |
 | FM2A75 Pro4-M | FM2A75M2.60 | 4.06 | asrock-old |
@@ -171,6 +177,7 @@ Two modified files were tested as well and are not listed. The files themselves 
 | FM2A88X Pro+ | F288PP3.40 | 4.06 | asrock-old |
 | H81M-HDS | H81MHDS2.20 | 4.06 | asrock-old |
 | H110M-DGS | H11MDGS7.40 | 5.11 | asrock-advanced-1024 |
+| H610M-HDV | H610M-HDV_HVS_18.01.ROM | 5.27 | asrock-advanced |
 | Q1900M | Q1900M2.00 | 5.06 | asrock-old |
 | TRX40 Taichi | TRX4TC1.73 | 5.15 | asrock-advanced |
 | W790 WS | W790-WS_4.04.ROM | 5.32 | ami-text |
@@ -178,6 +185,7 @@ Two modified files were tested as well and are not listed. The files themselves 
 | X99 Extreme4 | X99EX43.80 | 5.11 | asrock-advanced |
 | X299 Taichi XE | X29TCX1.90 | 5.13 | asrock-advanced |
 | X399 Taichi | X399TC3.92 | 5.14 | asrock-advanced |
+| X570S PG Riptide | X570PGR5.80 | 5.17 | asrock-advanced |
 | X870E Taichi | X870ETC4.70.ROM | 5.41 | asrock-advanced |
 | Z68 Professional Gen3 | Z68PFG32.23A | 4.06 | asrock-old |
 | Z87 Extreme4 | Z87Ex43.50 | 4.06 | asrock-old |
@@ -185,11 +193,12 @@ Two modified files were tested as well and are not listed. The files themselves 
 | Z170 OC Formula | Z17OCF7.60 | 5.11 | asrock-advanced |
 | Z270 Extreme4 | Z27EX42.70 | 5.12 | asrock-advanced |
 | Z490 Taichi | Z49TC1.92B | 5.17 | asrock-advanced |
+| Z590 OC Formula | Z59OCF1.40 | 5.19 | asrock-advanced |
 | Z790 Pro RS | Z790-Pro-RS_19.03.ROM | 5.27 | asrock-advanced |
 | Z890 Taichi | Z890-Taichi_3.40.ROM | 5.32 | asrock-advanced |
 | Z890 Taichi AQUA | Z890-Taichi-AQUA_3.13.ROM | 5.32 | asrock-advanced |
 
-## MSI (49)
+## MSI (70)
 
 | Board | BIOS file | AMI core | Interface |
 |---|---|---|---|
@@ -211,6 +220,9 @@ Two modified files were tested as well and are not listed. The files themselves 
 | B450 TOMAHAWK (MS-7C02) | E7C02AMS.1JB | 5.17 | msi-gse |
 | B450 TOMAHAWK MAX (MS-7C02) | E7C02AMS.3M5 | 5.17 | msi-click5 |
 | B450M BAZOOKA V2 (MS-7A38) | E7A38AMS.PF0 | 5.17 | msi-gse |
+| B550M PRO-VDH WIFI [CEC] (MS-7C95) | E7C95AMS.HA0 | 5.17 | msi-click5 |
+| B560-A PRO (MS-7D15) | E7D15IMS.H70 | 5.19 | msi-click5 |
+| B560M PRO-VDH WIFI (MS-7D18) | E7D18IMS.170 | 5.19 | msi-click5 |
 | H81M PRO-VD (MS-7846) | E7846IMS.P20 | 4.06 | msi-gse |
 | H110M PRO-VD (MS-7996) | E7996IMS.2H0 | 5.12 | msi-gse |
 | H170 GAMING M3 (MS-7978) | E7978IMS.CC0 | 5.12 | msi-click5 |
@@ -218,13 +230,31 @@ Two modified files were tested as well and are not listed. The files themselves 
 | MAG B460M MORTAR (MS-7C82) | E7C82IMS.170 | 5.17 | msi-click5 |
 | MAG B550 TORPEDO (MS-7C91) | E7C91AMS.H80 | 5.17 | msi-click5 |
 | MAG B650 TOMAHAWK WIFI (MS-7D75) | E7D75AMS.1R3 | 5.41 | msi-click5 |
+| MAG B650M MORTAR WIFI (MS-7D76) | E7D76AMS.AB4 | 5.32 | msi-click5 |
+| MAG B760M MORTAR WIFI (MS-7E01) | E7E01IMS.M81 | 5.27 | msi-click5 |
+| MAG X570 TOMAHAWK WIFI (MS-7C84) | E7C84AMS.1E0 | 5.17 | msi-click5 |
+| MAG X570S TORPEDO MAX (MS-7D54) | E7D54AMS.A40 | 5.17 | msi-click5 |
+| MAG X670E TOMAHAWK WIFI (MS-7E12) | E7E12AMS.186 | 5.32 | msi-click5 |
 | MAG X870 TOMAHAWK WIFI (MS-7E51) | E7E51AMSI.1A94 | 5.41 | msi-clickx |
 | MAG Z690 TOMAHAWK WIFI DDR4 (MS-7D32) | E7D32IMS.1O0 | 5.32 | msi-click5 |
 | MAG Z890 TOMAHAWK WIFI (MS-7E32) | E7E32IMSI.1AD0 | 5.32 | msi-clickx |
+| MPG X570 GAMING PRO CARBON WIFI (MS-7B93) | E7B93AMS.1H0 | 5.17 | msi-click5 |
 | MEG X570 UNIFY (MS-7C35) | E7C35AMS.AE0 | 5.17 | msi-click5 |
+| MEG X570S ACE MAX (MS-7D50) | E7D50AMS.161 | 5.17 | msi-click5 |
+| MEG Z490 ACE (MS-7C71) | E7C71IMS.122 | 5.17 | msi-click5 |
+| MEG Z790 ACE MAX (MS-7D86) | E7D86IMS.A32 | 5.27 | msi-click5 |
+| MPG B550 GAMING EDGE WIFI (MS-7C91) | E7C91AMS.1L2 | 5.17 | msi-click5 |
+| MPG X670E CARBON WIFI (MS-7D70) | E7D70AMS.1J3 | 5.35 | msi-click5 |
 | MPG Z490 GAMING EDGE WIFI (MS-7C79) | E7C79IMS.1F1 | 5.17 | msi-click5 |
 | MPG Z490 GAMING PLUS (MS-7C75) | E7C75IMS.AC0 | 5.17 | msi-click5 |
+| MPG Z590 GAMING FORCE (MS-7D06) | E7D06IMS.A90 | 5.19 | msi-click5 |
+| MPG Z790 CARBON WIFI II (MS-7D89) | E7D89IMS.A34 | 5.27 | msi-click5 |
+| MPG Z790 EDGE WIFI (MS-7D91) | E7D91IMS.HD1 | 5.27 | msi-click5 |
 | PRO B550-VC (MS-7C56) | E7C56AMS.I10 | 5.17 | msi-click5 |
+| PRO B650M-B (MS-7E28) | E7E28AMS.A61 | 5.32 | msi-click5 |
+| PRO B650M-P (MS-7E27) | E7E27AMS.161 | 5.32 | msi-click5 |
+| PRO Z690-A WIFI (MS-7D25) | E7D25IMS.AF0 | 5.27 | msi-click5 |
+| PRO Z790-A MAX WIFI (MS-7E07) | E7E07IMS.M31 | 5.27 | msi-click5 |
 | PRO Z790-A WIFI (MS-7E07) | E7E07IMS.AJ0 | 5.32 | msi-click5 |
 | X99A GAMING 9 ACK (MS-7882) | E7882IMS.370 | 5.11 | msi-click5 |
 | X99A GAMING PRO CARBON (MS-7A20) | E7A20IMS.151 | 5.11 | msi-click5 |

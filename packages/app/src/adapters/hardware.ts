@@ -3,15 +3,14 @@ import { createRuntimeProvider as provide } from '@aptio/bindings';
 export { applySettingEffects } from '@aptio/bindings';
 export { fitCooler, fitKit } from '@aptio/hardware-sim';
 import {
-  COOLERS, createHardwareStore as create, CPUS, cpuState, DRIVES, HardwareValidationError, KITS, platformOf, presetFromIdentity,
-  presetsFor as fitting, type CoolerId, type DriveId, type KitId,
+  COOLERS, createHardwareStore as create, CPUS, cpuState, DRIVES, HardwareValidationError, KITS, platformOf, presetsFromIdentity,
+  type CoolerId, type DriveId, type KitId,
 } from '@aptio/hardware-sim';
 import { familyNames } from '../sim/variant.ts';
 
-/** The board's own preset (firmware data in the board fields) first, then the plain ones. */
+/** Every system sits on the board of the file, so its name, BIOS version and date stay the same. */
 export function presetsFor(model: FirmwareModel): HardwarePreset[] {
-  const own = presetFromIdentity(model.identity, model.variants);
-  return [...(own ? [own] : []), ...fitting(model.identity, model.variants)];
+  return presetsFromIdentity(model.identity, model.variants);
 }
 
 export function platformName(model: FirmwareModel): string | null {
@@ -33,7 +32,9 @@ export function createHardwareStore(model: FirmwareModel, stored: HardwareState 
   const store = create({ presets, presetId: presets[0]?.id, clockMs: localNow() });
   if (stored) {
     const { clockMs: _old, ...rest } = structuredClone(stored);
-    store.update((draft) => { Object.assign(draft, rest); });
+    // The board always comes from the file; only its network address can be edited.
+    const lanMac = rest.board?.lanMac;
+    store.update((draft) => { const { board } = draft; Object.assign(draft, rest, { board: { ...board, ...(lanMac !== undefined && { lanMac }) } }); });
   }
   return store;
 }

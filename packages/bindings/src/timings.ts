@@ -44,6 +44,17 @@ export function timingOf(prompt: string, { memory }: HardwareState): number | nu
   return FIXED[name] ?? null;
 }
 
+/** A timing of a memory profile as the SPD holds it: in nanoseconds, and in clocks of that speed. */
+export function spdTiming(name: string, memory: HardwareState['memory'], profile: { speedMTs: number; timings: { cl: number; rcd: number; rp: number; ras: number } }): { ns: number; clocks: number } | null {
+  const period = CLOCKS / profile.speedMTs;
+  const key = name.toLowerCase().replace(/_/g, '');
+  if (key === 'tck') return { ns: period, clocks: 1 };
+  const clocks = timingOf(`t${key.slice(1).toUpperCase()}`, { memory: { ...memory, speedMTs: profile.speedMTs, timings: { ...profile.timings, cr: memory.timings.cr } } } as HardwareState);
+  if (clocks === null) return null;
+  const time = BY_TIME[key]?.[memory.generation === 'DDR3' ? 0 : memory.generation === 'DDR4' ? 1 : 2];
+  return { ns: time ?? clocks * period, clocks };
+}
+
 /** Memory clock as a multiple of the reference: "1:6" for DDR3-1600 with 133 MHz, "1:7" for DDR3-1400 with 100 MHz. */
 export function memoryRatio(speedMTs: number): [number, number] {
   const n = speedMTs / 2 / (400 / 3);

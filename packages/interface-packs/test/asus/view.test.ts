@@ -31,8 +31,8 @@ describe('without an ASUS image', () => {
   });
 
   it('reads colour codes in both spellings', () => {
-    expect(colourCode('\\x1b[1;33;mNote')).toEqual({ text: 'Note', colour: 0xffffff00 });
-    expect(colourCode('\u001b[;44;mNote \u001b[1;45;mmore')).toEqual({ text: 'Note more', colour: 0xffffff00 });
+    expect(colourCode('\\x1b[1;33;mNote')).toEqual({ text: 'Note', colour: 0xfffff100 });
+    expect(colourCode('\u001b[;44;mNote \u001b[1;45;mmore')).toEqual({ text: 'Note more', colour: 0xffffff10 });
     expect(colourCode('\\x1b[1;33;mNote:\\x1b[0m $SubtitleIcon$more').text).toBe('Note: more');
     expect(colourCode('Plain')).toEqual({ text: 'Plain', colour: null });
   });
@@ -169,7 +169,7 @@ describe.each([GENE, IMPACT])('navigation on %s', (id) => {
     expect(after).not.toBe(before);
     d.key('F10');
     expect(d.region('dialog').label).toMatch(/Save configuration and reset\?/);
-    expect(d.region('entry:0').label).toBe(`ASUS MultiCore Enhancement  [${before}]->[${after}]`);
+    expect(d.region('entry:0').label).toBe(`ASUS MultiCore Enhancement [${before}]->[${after}]`);
     d.key('ArrowRight', 'Escape');
     expect(c.overlay).toBeNull();
     d.key('F1');

@@ -63,17 +63,21 @@ const familyKeys = (s: string): string[] => s.replace(/\([^)]*\)/g, ' ').split('
  */
 export function presetsFor(identity: FirmwareIdentity, variants: readonly Variant[] = []): HardwarePreset[] {
   const platform = platformOf(identity);
-  const families = [...(identity.cpuFamilies.value ?? []), ...variants.flatMap((v) => v.cpuFamilies ?? [])].flatMap(familyKeys);
+  // A processor without a microcode update in the file does not start, whatever pages the setup has for it.
+  const updates = (identity.cpuFamilies.value ?? []).flatMap(familyKeys);
+  const pages = variants.flatMap((v) => v.cpuFamilies ?? []).flatMap(familyKeys);
   let list = platform.chipset ? PRESETS.filter((p) => fits(p, platform.chipset!) && (!platform.socket || p.sockets.includes(platform.socket))) : [...PRESETS];
   const cpuidKey = (p: HardwarePreset): string => `cpuid${p.state.cpu.cpuid.toLowerCase().padStart(8, '0')}h`;
   // Boards with a soldered processor have no chipset name: the microcode updates name the processor.
-  const byFamily = list.filter((p) => familyKeys(p.state.cpu.family).some((f) => families.includes(f)) || (platform.chipset === null && families.includes(cpuidKey(p))));
+  const among = (families: readonly string[]): HardwarePreset[] => list.filter((p) => familyKeys(p.state.cpu.family).some((f) => families.includes(f)) || (platform.chipset === null && families.includes(cpuidKey(p))));
+  const withUpdate = among(updates);
+  const byFamily = withUpdate.length > 0 ? withUpdate : among(pages);
   if (byFamily.length > 0) list = byFamily;
   else if (platform.chipset === null || list.length === 0) return [NO_HARDWARE, ...list];
-  // DDR4 variants of LGA1700 boards say so in their name.
+  // DDR4 variants of LGA1700 boards say so in their name, or offer only DDR4 speeds.
   const generations = new Set(list.map((p) => p.state.memory.generation));
   if (platform.chipset && generations.size > 1) {
-    const wanted = platform.memory ?? 'DDR5';
+    const wanted = platform.memory ?? identity.memoryType?.value ?? 'DDR5';
     if (generations.has(wanted)) list = list.filter((p) => p.state.memory.generation === wanted);
   }
   const exact = (p: HardwarePreset): number => (p.state.board.chipset === platform.chipset ? 0 : 1);
@@ -96,7 +100,15 @@ function slotPrefix(manufacturer: string, generation: string): string {
  * are filled. Fields that the firmware does not give keep the preset's value, except the board name.
  */
 export function presetFromIdentity(identity: FirmwareIdentity, variants: readonly Variant[] = []): HardwarePreset {
-  const base = presetsFor(identity, variants)[0]!;
+  return onBoard(presetsFor(identity, variants)[0]!, identity);
+}
+
+/** All presets for this firmware, each on the board of the file. The best one is first. */
+export function presetsFromIdentity(identity: FirmwareIdentity, variants: readonly Variant[] = []): HardwarePreset[] {
+  return presetsFor(identity, variants).map((p, i) => ({ ...onBoard(p, identity), ...(i > 0 && { id: p.id, label: p.label }) }));
+}
+
+function onBoard(base: HardwarePreset, identity: FirmwareIdentity): HardwarePreset {
   const state = structuredClone(base.state) as Omit<HardwareState, 'presetId' | 'clockMs'>;
   const platform = platformOf(identity);
   const model = identity.board.value ?? '';

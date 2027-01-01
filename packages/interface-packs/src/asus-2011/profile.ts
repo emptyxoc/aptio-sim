@@ -44,17 +44,20 @@ export interface Design {
   legend: { row: number; mark: RegExp };
   /** From the top of a row. */
   option: { bar: number; button: number; text: number; label: number };
+  /** Colour of a code like "[;44;m" in front of a text. */
+  codeColour(text: string): number | null;
   /** Drawn by code; not every number was found there. */
   origin: Origin;
 }
 
 export const INFERRED = {
   dialog: { tag: 'inferred', rule: 'asus-2011-dialog-look-not-read' },
-  auto: { tag: 'inferred', rule: 'asus-2011-empty-setting-is-auto' },
 } as const satisfies Record<string, Origin>;
 
 /** Text colours of the drawing driver, for an image whose table was not found. */
 const STOCK = [0x000000, 0x000098, 0x009800, 0x009898, 0x980000, 0x980098, 0x989800, 0x989898, 0x101010, 0x1010ff, 0x10ff10, 0x10ffff, 0xff1010, 0xff10f0, 0xffff10, 0xffffff];
+/** Codes in the order of these colours (P8Z77-V, drawing driver 5170; the same on Rampage IV Extreme). */
+const CODES = [30, 34, 32, 36, 31, 35, 33, 37, 38, 39, 40, 41, 42, 43, 44, 45];
 const alpha = (argb: number, a: number): number => ((argb & 0xffffff) + a * 0x1000000) >>> 0;
 
 export function readDesign(resources: InterfaceResources): Design | null {
@@ -75,12 +78,16 @@ export function readDesign(resources: InterfaceResources): Design | null {
   const shift = (colour(TABLE, 4, 0) & 0xffffff) === 0xff00ff ? 2 : 0;
   const table = (n: number, fallback: number): number => colour(TABLE, n + shift, fallback);
   const shared = { text: text(15), target: text(14), value: text(15), edit: text(0), changed: text(5), help: text(15), legend: text(15), legendMark: text(14), version: text(7) };
+  const codeColour = (value: string): number | null => {
+    const at = CODES.indexOf(Number(/^\u001b\[\d*;(\d+);m/.exec(value)?.[1] ?? 0));
+    return at < 0 ? null : text(at);
+  };
   const line = [table(4, 0x06090b), table(5, 0xa5b4b9)] as const;
   const origin: Origin = { tag: 'extracted', moduleGuid: 'B1DA0ADF-4F77-4070-A88E-BFFE1C60529A' };
   const id = (pack: 'advanced' | 'common', index: number): string | null => find(pack, index)?.id ?? null;
   if (kind === 'rog') {
     return {
-      kind, id, origin,
+      kind, id, origin, codeColour,
       colours: {
         ...shared, fixed: text(7), grayed: text(7), line, bar: alpha(table(8, 0xb7b1b1), 0xb3), editFocus: alpha(table(14, 0x2d2d2d), 0x99), editGrayed: 0xff5a5a5a,
         tab: table(28, 0x8d8d8d), tabHover: table(30, 0xffffff), tabActive: table(29, 0xe90000),
@@ -92,7 +99,7 @@ export function readDesign(resources: InterfaceResources): Design | null {
     };
   }
   return {
-    kind, id, origin,
+    kind, id, origin, codeColour,
     colours: {
       ...shared, fixed: text(8), grayed: text(8), line, bar: 0xb343aecc, editFocus: alpha(text(9), 0x33), editGrayed: text(7),
       tab: text(7), tabHover: text(15), tabActive: text(15),

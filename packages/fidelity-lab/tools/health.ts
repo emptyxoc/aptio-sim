@@ -2,7 +2,9 @@
  * Opens firmware files like the app does and walks through every page the menus reach.
  *   node packages/fidelity-lab/tools/health.ts <part> <parts> [filter]
  * One JSON line per image in extracted-local/health/<part>.jsonl, pictures of the first tabs beside it.
+ * `frames` is a checksum of every picture drawn: equal before and after a change means no pixel moved.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { HostRequest, PackView } from '@aptio/contracts';
@@ -16,8 +18,16 @@ import type { SetupController } from '@aptio/renderer';
 import { createRasterHost, loadCanvasKit } from '@aptio/renderer';
 import { LOCAL_IMAGES } from '@aptio/test-corpus';
 
-const OUT = 'extracted-local/health';
+const OUT = process.env.HEALTH_OUT ?? 'extracted-local/health';
 const MAX_PAGES = 400;
+
+// The setups show the time of this computer. It stands still here, or no two runs would draw the same.
+const NOW = Date.UTC(2026, 11, 25, 12, 0, 0);
+const RealDate = Date;
+globalThis.Date = class extends RealDate {
+  constructor(...args: unknown[]) { super(...((args.length > 0 ? args : [NOW]) as [number])); }
+  static override now(): number { return NOW; }
+} as DateConstructor;
 
 function images(): { id: string; path: string }[] {
   const list = LOCAL_IMAGES.filter((i) => existsSync(i.path)).map((i) => ({ id: i.id, path: i.path }));
@@ -38,10 +48,10 @@ const canvasKit = await loadCanvasKit();
 const engine = await createUnpackEngine();
 const lines: string[] = [];
 for (const { id, path } of images().filter((i) => filter.test(i.id)).filter((_, k) => k % parts === part)) {
-  const t0 = Date.now();
+  const t0 = performance.now();
   let o: Record<string, unknown>;
   try { o = await check(id, path); } catch (e) { o = { result: 'crash', error: (e as Error).stack?.split('\n').slice(0, 3).join(' ') }; }
-  const line = JSON.stringify({ id, ...o, seconds: Math.round((Date.now() - t0) / 100) / 10 });
+  const line = JSON.stringify({ id, ...o, seconds: Math.round((performance.now() - t0) / 100) / 10 });
   lines.push(line);
   console.log(line);
   writeFileSync(join(OUT, `${part}.jsonl`), `${lines.join('\n')}\n`);
@@ -73,7 +83,10 @@ async function check(id: string, path: string): Promise<Record<string, unknown>>
   let empty = 0;
   let nameless = 0;
   const seen = new Set<string>();
-  const draw = (where: string): void => { try { host.draw(view, 0); } catch (e) { if (failures.length < 5) failures.push(`${where}: ${String(e).slice(0, 160)}`); } };
+  const frames = createHash('sha1');
+  let drawn = 0;
+  let drawMs = 0;
+  const draw = (where: string): void => { try { const t = performance.now(); const px = host.draw(view, 0); drawMs += performance.now() - t; drawn++; frames.update(px); } catch (e) { if (failures.length < 5) failures.push(`${where}: ${String(e).slice(0, 160)}`); } };
   const visit = (where: string, depth: number): void => {
     if (!c) return;
     pages++;
@@ -121,6 +134,6 @@ async function check(id: string, path: string): Promise<Record<string, unknown>>
   host.dispose();
   return {
     result: 'opened', board: `${m.identity.manufacturer.value} ${m.identity.board.value}`, core: m.identity.coreVersion?.value, family: m.interface.family, vendor: m.interface.vendor, confidence: m.interface.confidence, pack: pack.id, preset: presets[0]?.id, hardware: presets.length,
-    tabs, pages, rows, empty, nameless, pictures: m.resources.pictures.length, fonts: m.resources.fonts.length, layouts: m.resources.layouts?.length ?? 0, failures, warnings: [...new Set(m.warnings.map((w) => w.code))],
+    tabs, pages, rows, empty, nameless, pictures: m.resources.pictures.length, fonts: m.resources.fonts.length, layouts: m.resources.layouts?.length ?? 0, failures, frames: frames.digest('hex').slice(0, 16), drawMs: Math.round(drawMs / Math.max(1, drawn) * 10) / 10, warnings: [...new Set(m.warnings.map((w) => w.code))],
   };
 }

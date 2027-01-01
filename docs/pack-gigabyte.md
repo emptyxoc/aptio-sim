@@ -80,4 +80,8 @@ AMITSE (67f34) asks the overclocking service in `GenericComponentDxeEntry` (F2BB
 | Ratios, memory multiplier, timings (list) | 0 = "Auto" | inferred: the "Auto" flag of these items is set at run time; some may say "Disabled" |
 | 16-bit numbers with default 65535 | "Auto" | a position that does not exist is "Auto" (72c4) |
 | Voltage typed in | the next step that is not smaller; past the last one "Auto" | steps from the item's first driver; which chip is fitted is probed at run time |
-| Ratio, clock or timing typed in | "Auto" outside the limits | limits from the chip manufacturer's page, else plausible ones (`bindings/src/numbers.ts`), inferred |
+| Ratio, clock or timing typed in | "Auto" outside the limits; items with a step take the next one that is not smaller | read from the code (16f0c) |
+| The same with + and − | one step up from "Auto" is the lowest value; past either end comes "Auto"; − on "Auto" does nothing | read from the code (17189) |
+| Limits: graphics clock of AMD boards | 200 to 3000, 400 to 3200 or 400 to 4500 MHz | read from each image |
+| Limits: CPU ratio, current and power limits of AM4, AM5 and Intel 100 to 800 series | AMD ratios 8.00 to 63.75 in steps of 0.25, Intel up to 127 | read from the code of nine images (`FROM_CODE` in `bindings/src/numbers.ts`), used for boards with the same chipsets: inferred |
+| Limits: timings, memory multiplier, other ratios | from the chip manufacturer's page, else plausible ones | inferred: the board works them out while it starts |

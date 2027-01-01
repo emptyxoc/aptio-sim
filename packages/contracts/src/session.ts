@@ -21,14 +21,47 @@ export interface NumberEntry {
   edit(value: number): string;
   /** The stored value for a typed text, corrected the way the setup does it. Null when it is no number. */
   parse(text: string): number | null;
+  /**
+   * The text after a key, for setups with typing rules of their own; null when the field does not take the key. `text` is empty when the
+   * key replaces the old value. Such a field closes without a message and keeps its value when `parse` returns null.
+   */
+  type?(text: string, key: string): string | null;
   /** Next stored value for + and -. */
   next(value: number, direction: 1 | -1): number;
   valid(value: number): boolean;
   decimals: boolean;
   signed: boolean;
+  /** The number is written as it is; only typing and stepping follow rules of their own. */
+  plain?: boolean;
+  /** `parse` leaves limits and steps to the field's `range`. */
+  ranged?: boolean;
   /** Set when every value has a name: the setup lets the user pick from a list. */
   options?: { value: number; text: string }[];
   origin: Origin;
+}
+
+/** A number that is kept twice: as text, and as a number next to it. The setup works with the number and writes the text from it. */
+export interface TextEntry {
+  /** Place and bytes of the number in the variable that also holds the text. */
+  place: number;
+  width: number;
+  text(stored: number): string;
+  /** Colour code to put before the text, or an empty string. */
+  colour(stored: number): string;
+  /** The number for a typed text; `stored` itself when the text means nothing. */
+  accept(text: string, stored: number): number;
+  next(stored: number, direction: 1 | -1): number;
+  origin: Origin;
+}
+
+/** What the setup browser of an image does with numbers it writes as they are. Left out: not read from the image. */
+export interface NumberRules {
+  /** + at the highest value goes to the lowest, and - back. Else both stop. */
+  wraps: boolean;
+  /** Enter on a number between two steps: kept, or lowered to a step counted from 0 or from the minimum. */
+  grid: 'keep' | 'from-zero' | 'from-minimum';
+  /** Enter on a number outside the limits: refused with a message, or set to the nearest limit with a message. */
+  outside: 'refuse' | 'nearest';
 }
 
 /** One line of a setup page, fully resolved for drawing. */
@@ -50,11 +83,13 @@ export interface PageRow {
   changed: boolean;
   target?: FormRef;
   options?: { value: OptionValue; text: string; grayed?: boolean }[];
-  range?: { min: number; max: number; step: number };
+  range?: { min: number; max: number; step: number } & Partial<NumberRules>;
   /** A link that vendor code answers with a window of its own; it has no `target`. */
   button?: boolean;
   /** Replaces `range` and the plain number for typing and stepping. */
   entry?: NumberEntry;
+  /** A text question that holds a number: + and - work on it. */
+  numeric?: boolean;
   question?: Question;
   /** Origin of the prompt/structure. */
   origin: Origin;
@@ -89,9 +124,12 @@ export type ViewMode = 'as-shipped' | 'show-hidden';
 /** Supplies run-time text and rows from the virtual hardware. Implemented by `bindings`. */
 export interface RuntimeRowProvider {
   /** Text for the right-hand column (and optionally the prompt) of a row, or null when unbound. `hidden`: the setup leaves the row out, for example without a drive. */
-  resolveText(row: PageRow, page: FormRef): { valueText?: string; prompt?: string; hidden?: boolean; origin: Origin } | null;
+  resolveText(row: PageRow, page: FormRef): { valueText?: string; prompt?: string; hidden?: boolean; /** New texts for options, by value. Null leaves the option out. */ optionTexts?: ReadonlyMap<unknown, string | null>; origin: Origin } | null;
   /** For numbers that the setup translates. `key` is the key of the question. */
   numberEntry?(key: string): NumberEntry | null;
+  numberRules?(): NumberRules | null;
+  /** For text questions that hold a number. */
+  textEntry?(key: string): TextEntry | null;
   /** Rows that do not exist in the file: boot order, boot override, drive lists. */
   dynamicRows(page: FormRef, rows: PageRow[]): { afterKey: string | null; rows: PageRow[] }[];
   subscribe(listener: () => void): () => void;

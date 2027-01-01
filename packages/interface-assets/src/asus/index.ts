@@ -4,6 +4,8 @@ import { ByteReader, DEFAULT_ASSET_LIMITS, emptyResources, indexOfBytes, packIdF
 import type { AssetLimits } from '../common/index.ts';
 import { PACK_PROPERTY, TEMPLATE_ROLE, readWidgetLayouts } from '../common/widget-tables/index.ts';
 import type { Numbering } from '../common/widget-tables/index.ts';
+import { readAsusFanCurves } from './fan-curves.ts';
+import { readAsusFields } from './number-fields.ts';
 import { readOldColours } from './old.ts';
 import { parseResFile } from './res.ts';
 
@@ -44,6 +46,7 @@ export function extractAsus(modules: FirmwareModule[], limits: AssetLimits = DEF
     });
   }
   out.colours.push(...readOldColours(modules));
+  out.geometry.push(...readAsusFields(modules), ...readAsusFanCurves(modules));
   reportMissingPictures(out);
   return out;
 }

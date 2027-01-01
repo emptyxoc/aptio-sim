@@ -42,7 +42,7 @@ export const cleanText = (s: string): string => s.replace(COLOUR, '').replace(/\
  */
 const PLACEHOLDER = /^(?:: ?)?(?:n\/?a\b.*|un-?known(?: .*)?|undefined|un-?initiali[sz]ed.*|empty|\?|not (?:present|installed|detected|assigned)|%.*|0+|0*\.0+|0{4,}(?: +0{4,})+|[\d.]+ ?mhz|x+core.*|-+)$/i;
 /** A driver replaces these too, but only when the string belongs to this one row. */
-const NEGATIVE = /^not (?:supported|loaded)$/i;
+const NEGATIVE = /^(?:not (?:supported|loaded)|locked|none)$/i;
 /** Lines made of punctuation are separators, for example ":--:" in ASUS forms. */
 const SEPARATOR = /^[^\p{L}\p{N}]*$/u;
 /** A string id shared by more meanings than this is a constant, not a run-time string. */

@@ -11,7 +11,7 @@ const TIMINGS = ['cl', 'rcd', 'rp', 'ras'] as const;
 type Timing = (typeof TIMINGS)[number];
 
 /** What a setting changes in the virtual hardware. */
-export type EffectName = 'cpuRatio' | 'bclk' | 'memoryProfile' | 'memorySpeed' | `timing.${Timing}` | 'fanFullSpeed';
+export type EffectName = 'cpuRatio' | 'bclk' | 'memoryProfile' | 'memoryMode' | 'memorySpeed' | `timing.${Timing}` | 'fanFullSpeed';
 
 export interface EffectRule {
   id: string;
@@ -19,7 +19,7 @@ export interface EffectRule {
   effect: EffectName;
 }
 
-const OC_PAGE = '^(?:Extreme Tweaker|Ai Tweaker|Tweaker|OC Tweaker|Overclocking|M\\.I\\.T\\.|Advanced (?:Frequency|Memory|CPU) Settings|DRAM (?:Timing Control|Configuration)|Memory Subtimings|Advanced DRAM Configuration)$';
+const OC_PAGE = '^(?:Extreme Tweaker|Ai Tweaker|Tweaker|OC Tweaker|Overclocking|M\\.I\\.T\\.|Advanced (?:Frequency|Memory|CPU) Settings|DRAM (?:Timing Control|Configuration)|Memory Subtimings|Advanced DRAM Configuration|DRAM Profile Configuration)$';
 const oc = (prompt: string): MatchFields => ({ prompt, formTitle: OC_PAGE });
 
 /**
@@ -27,7 +27,8 @@ const oc = (prompt: string): MatchFields => ({ prompt, formTitle: OC_PAGE });
  * stored number is not proven: Gigabyte's memory multiplier and all voltages.
  */
 export const EFFECT_RULES: readonly EffectRule[] = [
-  { id: 'effect.profile', match: oc('^(?:XMP\\/EXPO Profile|Extreme Memory Profile ?\\(X\\.?M\\.?P\\.?\\)|A-XMP|EXPO|XMP|Ai Overclock Tuner|Load XMP Setting|D\\.O\\.C\\.P\\.|(?:XMP|EXPO|DOCP)(?: Profile)?)$'), effect: 'memoryProfile' },
+  { id: 'effect.profile', match: oc('^(?:XMP\\/EXPO Profile|Extreme Memory Profile ?\\(X\\.?M\\.?P\\.?\\)|A-XMP|EXPO|XMP|X\\.M\\.P\\.|Load XMP Setting|DRAM Profile Setting|D\\.O\\.C\\.P\\.|(?:XMP|EXPO|DOCP)(?: Profile)?)$'), effect: 'memoryProfile' },
+  { id: 'effect.profile.mode', match: oc('^Ai Overclock Tuner$'), effect: 'memoryMode' },
   { id: 'effect.memory.speed', match: oc('^DRAM Frequency$'), effect: 'memorySpeed' },
   { id: 'effect.bclk', match: oc('^BCLK Frequency$'), effect: 'bclk' },
   { id: 'effect.ratio', match: oc('^(?:CPU Clock Ratio|CPU Ratio|(?:1|All|ALL)-Core Ratio Limit)$'), effect: 'cpuRatio' },
@@ -62,10 +63,12 @@ function change(d: HardwareState, effect: EffectName, text: string, start: Hardw
       return;
     }
     case 'bclk': d.cpu.bclkMHz = within(numberOf(text), 40, 1000) ?? start.cpu.bclkMHz; return;
+    case 'memoryMode':
     case 'memoryProfile': {
-      const m = /^(?:(XMP|EXPO|DOCP)(?: Profile)?|Profile)\s*#?(III|II|I|\d)?\b/i.exec(text.replace(/^D\.O\.C\.P\./i, 'DOCP'));
+      const m = /^(?:(XMP|EXPO|DOCP)(?: Profile)?|Profile)\s*#?(III|II|I|\d)?\b/i.exec(text.replace(/^D\.O\.C\.P\./i, 'DOCP').replace(/^X\.M\.P\./i, 'XMP').replace(/^XMP %d\.%d Profile (\d).*$/, 'XMP $1'));
       const kinds = !m?.[1] ? ['XMP', 'DOCP', 'EXPO'] : m[1].toUpperCase() === 'EXPO' ? ['EXPO'] : ['XMP', 'DOCP'];
-      const nth = m?.[2] ? (/^\d$/.test(m[2]) ? Number(m[2]) : m[2].length) : 1;
+      // "XMP I" and "XMP II" on ASUS are two ways to load the same profile; the row below chooses the profile.
+      const nth = m?.[2] && effect === 'memoryProfile' ? (/^\d$/.test(m[2]) ? Number(m[2]) : m[2].length) : 1;
       // A kit has at most a few profiles; a choice it does not have changes nothing.
       const wanted = m ? d.memory.profiles.filter((p) => kinds.includes(p.kind))[nth - 1] : d.memory.profiles.find((p) => p.kind === 'JEDEC');
       if (wanted && (m || /^(?:auto|disabled|manual)$/i.test(text))) d.memory.activeProfile = wanted.id;

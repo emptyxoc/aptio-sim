@@ -8,7 +8,8 @@ The 15 files are in [tested-boards.md](tested-boards.md). Later boards: [pack-as
 - Pictures, fonts, texts and, where the reader finds them, the places of help panel, back button and focus colour come from the image. The other
   places were measured on the screens in ASRock's manuals.
 - BMP pictures use FEFEFE as the colour that is not drawn.
-- A number of 0 in a row that allows it is shown as "Auto".
+- Numbers that write their default as "Auto", and numbers with decimals, are listed by question id in the setup browser
+  (`asrock/number-items`). Images without these lists (970 Extreme3, A75 Pro4, Q1900M) show the number.
 - AMI's own pages without a place in ASRock's menus ("Chipset") are left out of the tabs.
 - Not drawn: what the sound button does. The look of windows is guessed (`asrock-dialog-look-not-read`).
 - Checked by eye only, no comparison with a lossless capture.

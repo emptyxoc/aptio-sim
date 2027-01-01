@@ -21,10 +21,16 @@ all 24 files are in [tested-boards.md](tested-boards.md). Boards before the 90 s
 | `ESC {pN#` | go on at column N: N x font size / unit of the style table |
 | `ESC [1;3N;m` | text colour |
 | `{fN#`, `{wN#` | decimals, length limit |
-| `{a1#` | 0 is shown as "Auto" |
+| `{a1#` | the default is shown as "Auto"; typing a letter gives the default |
 | `{s1#`, `{z1#` | not known |
 
 A help text may start with `ASRGUID:<GUID>#`, the icon of its row. A reading in white gets a dark box up to the end of the bar.
+
+## Row colours
+
+The code that draws a row tests bit 1000h (greyed out), then `[rsp+98h]` (row chosen), and loads the colour for each case. Some files load both
+colours first and then choose; there the bar is the one in the register that also takes "no bar". X570S PG Riptide: text F5F5F5, bar 4C4C4C,
+greyed out 646464. B650: text FFFFFF, bar 14778A.
 
 ## Not done, or a guess
 

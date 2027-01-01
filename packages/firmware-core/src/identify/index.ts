@@ -1,7 +1,7 @@
 import type { Confidence, FirmwareIdentity, FirmwareImage, InterfaceInfo, Origin, Sourced } from '@aptio/contracts';
 import { cpuFamily, findAmdMicrocode, findIntelMicrocode, readAgesa } from './cpu.ts';
 import { AMITSE, identifyInterface, vendorOf } from './family.ts';
-import { readAsrockBlock, readAsusBlock, readFirmwareId, readSignOn, readSmbios, readUefiRevision, smbiosText } from './structures.ts';
+import { readAsrockBlock, readAsusBlock, readFirmwareId, readMeVersion, readSignOn, readSmbios, readUefiRevision, boardTexts, smbiosText } from './structures.ts';
 
 export { identifyInterface, vendorOf } from './family.ts';
 
@@ -95,7 +95,7 @@ export function identify(image: FirmwareImage): { identity: FirmwareIdentity; in
   else if (fileBoard) identity.board = found(fileBoard, 'low', 'File name', undefined, undefined, 'board-from-file-name');
 
   const intel = findIntelMicrocode(image.bytes);
-  const agesa = readAgesa(image);
+  const agesa = intel.length > 0 ? null : readAgesa(image);
   const chipset = chipsetFromBoard(identity.board.value ?? '');
   if (chipset) {
     identity.chipset = found(chipset, identity.board.confidence === 'low' ? 'low' : 'medium', 'Board name', identity.board.origin.moduleGuid, undefined, 'chipset-from-board-name');
@@ -113,6 +113,13 @@ export function identify(image: FirmwareImage): { identity: FirmwareIdentity; in
   } else if (agesa) {
     identity.cpuFamilies = found([`AGESA ${agesa.text}`], 'low', 'AGESA version string', agesa.moduleGuid, agesa.offset, 'cpu-from-agesa');
   }
+
+  const me = readMeVersion(image.bytes);
+  if (me) identity.meVersion = found(me.text, 'high', 'Manifest of the Management Engine', undefined, me.offset);
+  if (agesa) identity.agesaVersion = found(agesa.text, 'high', 'AGESA version string', agesa.moduleGuid, agesa.offset);
+
+  const texts = boardTexts(table);
+  if (Object.keys(texts).length > 0) identity.boardTables = found(texts, 'high', 'SMBIOS defaults', smb, 0);
 
   const uefi = readUefiRevision(image);
   if (uefi) identity.uefiVersion = found(uefi.value, 'high', 'System table revision in the DXE core', uefi.moduleGuid, uefi.offset);

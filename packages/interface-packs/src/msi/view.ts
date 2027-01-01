@@ -218,7 +218,7 @@ export class MsiView implements PackView {
       saveResetTitle: t('Save Changes and Reboot'), saveResetText: t('Save configuration and reset?'),
       saveExitText: t('Save configuration and exit?'), saveText: t('Save configuration?'), exitText: t('Quit without saving?'),
       discardText: t('Load Previous Values?'), previousText: t('Load Previous Values?'), optimizedText: t('Load Optimized Defaults?'),
-      invalidTitle: t('Invalid Input Range'), helpTitle: t('General Help'),
+      invalidTitle: t('WARNING'), invalidText: t('Invalid Input Range'), helpTitle: t('General Help'),
       helpText: this.#texts.get(this.#texts.search(/F1\s*:\s*General Help[^]*F10\s*:/)[0] ?? -1) ?? '',
     };
   }

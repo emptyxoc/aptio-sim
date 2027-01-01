@@ -39,7 +39,6 @@ const CODE = { label: 61, title: { x: 60, y: 185, width: 580, colour: 0xffa6a5aa
 const TAB_NAMES = [/^system status$/i, /^advanced$/i, /^overclocking$/i, /^m-flash$/i, /^security$/i, /^boot$/i, /^save & exit$/i] as const;
 const OVERCLOCKING = 2;
 const ORIGIN = {
-  auto: { tag: 'inferred', rule: 'click5-zero-is-auto' },
   window: { tag: 'inferred', rule: 'gse-window-look' },
 } as const satisfies Record<string, Origin>;
 
@@ -210,11 +209,6 @@ export class GseView implements PackView {
     }
   }
 
-  /** Numbers of the overclocking menu show "Auto" for 0. */
-  #isAuto(row: PageRow): boolean {
-    return row.kind === 'numeric' && row.value === 0 && this.controller.tabBar.index === this.#pages[OVERCLOCKING] && /^0*$/.test(row.valueText.trim());
-  }
-
   #right(button: number): void { if (button === 2) this.controller.run('back'); }
 
   // ----- header
@@ -319,8 +313,7 @@ export class GseView implements PackView {
 
     const o = c.overlay;
     const typed = o?.kind === 'number' && o.row.key === row.key ? o.input.text : null;
-    const auto = this.#isAuto(row);
-    const shown = typed ?? (auto ? this.#texts.find('Auto') ?? 'Auto' : rowValue(row, c, this.#texts));
+    const shown = typed ?? rowValue(row, c, this.#texts);
     if (shown === '' && typed === null) return;
     const room = right - this.#value;
     const brackets = row.kind === 'oneOf' || row.kind === 'checkbox' || row.kind === 'orderedList' || row.kind === 'date' || row.kind === 'time';
@@ -339,7 +332,7 @@ export class GseView implements PackView {
     }
     const box = { x: this.#value, y: top, width: Math.max(CELL.width, this.#font.width(text)), height: CELL.height };
     if (row.valueOrigin.tag === 'simulated' || row.kind === 'date' || row.kind === 'time') p.mask(box);
-    p.region({ id: `value:${row.key}`, role: 'value', rect: box, label: shown, rowKey: row.key, origin: auto ? ORIGIN.auto : row.valueOrigin }, {
+    p.region({ id: `value:${row.key}`, role: 'value', rect: box, label: shown, rowKey: row.key, origin: row.valueOrigin }, {
       click: (b) => { if (b !== 0) this.#right(b); else if (row.selectable) { c.focus(index); c.activate(row); } }, cursor: 'pointer',
     });
   }

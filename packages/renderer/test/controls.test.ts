@@ -83,12 +83,18 @@ describe('inputs', () => {
     type(n, '412');
     expect([n.text, n.value()]).toEqual(['41', 41]);
     n.key(k('Backspace')); n.key(k('Backspace'));
-    expect([n.value(), n.error]).toEqual([null, 'empty']);
+    expect(n.value()).toBe(8);
     type(n, '99');
     expect([n.value(), n.error, n.clamped()]).toEqual([null, 'range', 63]);
     const s = new NumericInput(0, { min: 0, max: 100, step: 10, radix: 'dec' });
     type(s, '15');
-    expect([s.value(), s.error, s.clamped()]).toEqual([null, 'step', 10]);
+    expect(s.value()).toBe(15);
+    const typed = (text: string, grid: 'keep' | 'from-zero' | 'from-minimum'): number | null => {
+      const x = new NumericInput(5, { min: 5, max: 100, step: 10, radix: 'dec', grid });
+      type(x, text);
+      return x.value();
+    };
+    expect([typed('28', 'keep'), typed('28', 'from-zero'), typed('28', 'from-minimum')]).toEqual([28, 20, 25]);
   });
 
   it('types hexadecimal and negative numbers', () => {

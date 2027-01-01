@@ -46,7 +46,7 @@ const XMP = /^(?:extreme memory profile.*|xmp\/expo profile|xmp profile|expo pro
 
 interface Reading { label: string; value: string; unit: string }
 
-/** What the Easy Modes of all makers need. */
+/** What the Easy Modes of all manufacturers need. */
 export abstract class EasyPage<K extends Pick<EasyBase, Exclude<keyof EasyBase, 'go'>> = EasyKit> extends DrawnWindow {
   protected readonly k: K;
   readonly #fans: ReturnType<typeof readFanForms>;

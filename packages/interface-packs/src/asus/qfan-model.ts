@@ -4,6 +4,8 @@ import type { ProgramTexts } from './sheets.ts';
 
 export type FanProfile = 'standard' | 'silent' | 'turbo' | 'full' | 'manual';
 export interface CurvePoint { t: number; duty: number }
+/** The curves the board itself has for a fan. */
+export type FanCurves = Record<'standard' | 'silent' | 'turbo', CurvePoint[]> & { origin: Origin };
 
 /** One fan as the Q-Fan forms of the image describe it. */
 export interface BoardFan {
@@ -21,6 +23,7 @@ export interface BoardFan {
   points: { t: Question[]; duty: Question[] }[];
   /** Which of several stored hand-made curves is in use. */
   bank: PageRow | null;
+  curves: FanCurves | null;
 }
 
 const PROFILES: [FanProfile, RegExp][] = [['standard', /^standard$/i], ['silent', /^silent$/i], ['turbo', /^turbo$/i], ['full', /^full ?speed$/i], ['manual', /^manual$/i]];
@@ -92,11 +95,44 @@ export function readFans(session: SetupSession, texts: ProgramTexts): BoardFan[]
           stop: { row: row(/fan stop$/i), keys: items.filter((i) => i.kind === 'oneOf' && /fan stop$/i.test(en(i.promptId))).map((i) => i.key) },
           settings: shown.filter((r) => r.kind === 'oneOf' && r !== own && r !== bank && !/fan stop$/i.test(en(r.question?.promptId ?? 0))),
           points: t.length === duty.length ? t.map((x, i) => ({ t: x, duty: duty[i]! })) : [],
+          curves: null,
         });
       });
     }
   }
+  const tables = curveTables(session);
+  for (const fan of fans) fan.curves = curvesOf(fan, tables, (id) => texts.english(id) ?? '');
   return fans.sort((a, b) => a.order - b.order);
+}
+
+interface CurveTables { silent: CurvePoint[][]; turbo: CurvePoint[][]; standard: CurvePoint[][]; origin: Origin }
+
+/** The first three tables of the Setup driver (fan-curves.ts in interface-assets): Silent, Turbo, Standard. */
+function curveTables(session: SetupSession): CurveTables | null {
+  const runs = session.model.resources.geometry.filter((g) => g.page === 'asus/fan-curves')
+    .map((g) => ({ origin: g.origin, lines: (g.text ?? '').split(';').map((l) => l.split(' ').map((p) => p.split(',').map(Number)).map(([t, duty]) => ({ t: t!, duty: duty! }))) }));
+  // All tables have a line for the same fans. Some follow each other without a gap.
+  const size = Math.min(...runs.map((r) => r.lines.length));
+  const parts = runs.flatMap((r) => (r.lines.length % size === 0 ? Array.from({ length: r.lines.length / size }, (_, i) => ({ origin: r.origin, lines: r.lines.slice(i * size, (i + 1) * size) })) : [r]));
+  const [silent, turbo, standard] = parts;
+  return silent && turbo && standard ? { silent: silent.lines, turbo: turbo.lines, standard: standard.lines, origin: standard.origin } : null;
+}
+
+/** The line of a fan: the one whose standard curve is the stored default, else one for a fan or a pump. */
+function curvesOf(fan: BoardFan, tables: CurveTables | null, english: (id: number) => string): FanCurves | null {
+  const first = (q: Question[] | undefined): number => Number(q?.[0]?.defaults.standard ?? -1);
+  const own = fan.control.question?.options?.find((o) => o.value === fan.control.value);
+  const dc = /^DC/i.test(own ? english(own.textId) : fan.control.valueText) ? 1 : 0;
+  const count = fan.points.length;
+  if (tables) {
+    const start = { t: first(fan.points[0]?.t), duty: first(fan.points[0]?.duty) };
+    const at = tables.standard.findIndex((l, i) => i % 2 === 0 && count === l.length && l.every((p, k) => p.t === first(fan.points[k]?.t) && p.duty === first(fan.points[k]?.duty)));
+    const near = at >= 0 ? at : tables.standard.findIndex((l, i) => i % 2 === 0 && (/PUMP/i.test(fan.name) ? l[0]!.duty >= 60 : l[0]!.duty === Math.max(20, Math.min(start.duty, 20))));
+    const pick = (t: CurvePoint[][]): CurvePoint[] | undefined => t[near + dc]?.slice(0, count);
+    const [standard, silent, turbo] = [pick(tables.standard), pick(tables.silent), pick(tables.turbo)];
+    if (near >= 0 && standard && silent && turbo) return { standard, silent, turbo, origin: at >= 0 ? tables.origin : { ...tables.origin, tag: 'inferred', rule: 'asus-fan-curve-line' } };
+  }
+  return count === 3 ? { ...OLD_CURVES[dc], origin: CURVE_ORIGIN } : null;
 }
 
 export interface TuningTexts { title: string; question: string; result: string }
@@ -129,17 +165,24 @@ function fillResult(session: SetupSession, texts: ProgramTexts, english: string,
   }).join('\n');
 }
 
-/** 3 points: read off a picture of a VII IMPACT (lan-12). Forms with more points store the curve itself as their default. */
-const OLD_STANDARD: CurvePoint[] = [{ t: 20, duty: 20 }, { t: 65, duty: 70 }, { t: 70, duty: 100 }];
+const curve = (...p: [number, number][]): CurvePoint[] => p.map(([t, duty]) => ({ t, duty }));
+/**
+ * Boards with 3 points give their curves to the fan controller as lists of registers. The numbers are the same in the lists of the
+ * Maximus VI Hero, Maximus VII Impact (Setup driver 3b3d0 on), Z97-A (36cd0 on) and Z170-Deluxe and in the tables of the B560M-A and
+ * B660M-A, so they are used for all boards between them. First PWM, then DC.
+ */
+const OLD_CURVES = [
+  { standard: curve([20, 20], [65, 70], [70, 100]), silent: curve([20, 20], [70, 70], [75, 100]), turbo: curve([20, 20], [55, 70], [60, 100]) },
+  { standard: curve([30, 60], [70, 100], [70, 100]), silent: curve([30, 60], [75, 100], [75, 100]), turbo: curve([30, 60], [60, 100], [60, 100]) },
+] as const;
 
-/** The curves behind the names of the profiles are code in the image: only "Standard" was seen, the others are plausible. */
+/** For curves that do not come from the image itself. */
 export const CURVE_ORIGIN: Origin = { tag: 'inferred', rule: 'asus-fan-profile-curve' };
 
-export function profileCurve(profile: Exclude<FanProfile, 'manual'>, stored: CurvePoint[]): CurvePoint[] {
-  const base = stored.length > 3 ? stored : OLD_STANDARD;
-  if (profile === 'full') return base.map((p) => ({ t: p.t, duty: 100 }));
-  if (profile === 'silent') return base.map((p) => ({ t: p.t, duty: p.duty === 100 ? 100 : Math.round(p.duty * 0.8) }));
-  return profile === 'turbo' ? base.map((p) => ({ t: p.t, duty: Math.min(100, p.duty + 30) })) : base;
+/** Without curves of the board itself every profile shows the stored one. */
+export function profileCurve(profile: Exclude<FanProfile, 'manual'>, stored: CurvePoint[], curves: FanCurves | null): CurvePoint[] {
+  if (profile === 'full') return (curves?.standard ?? stored).map((p) => ({ t: p.t, duty: 100 }));
+  return curves?.[profile] ?? stored;
 }
 
 /** The connected fan behind a name, by kind and number. */

@@ -1,18 +1,26 @@
 import type { BindingRule, FirmwareModel, FormRef, HardwareState, HardwareStore, Origin, PageRow, RuntimeRowProvider, SetResult } from '@aptio/contracts';
+import { boardTableLines } from './board-tables.ts';
 import { COMPUTED, isUnknown, KEEP, withWeekday } from './computed.ts';
 import type { ComputedValue } from './computed.ts';
 import { createAmibios8Rows } from './amibios8.ts';
 import { hasPlainRatio } from './asus-amd.ts';
+import { asusTargetLines } from './asus-targets.ts';
+import { asusProfileTexts } from './asus-profiles.ts';
 import { asusLines } from './asus-lines.ts';
 import { createBootList } from './boot.ts';
 import { evgaLines } from './evga-lines.ts';
 import { createEvgaEntries } from './evga-numbers.ts';
 import { msiProfileLines } from './msi-amd.ts';
+import { createAsrockEntries } from './asrock-numbers.ts';
+import { createAsusFields } from './asus-fields.ts';
+import { createMsiEntries } from './msi-numbers.ts';
+import { readNumberRules } from './number-rules.ts';
 import { createNumberEntries } from './numbers.ts';
 import { compileRules, fillGroups } from './match.ts';
 import type { CompiledRule, RuleProblem } from './match.ts';
 import { createEcoPage } from './aod-amd.ts';
 import { fillPlaceholders } from './placeholders.ts';
+import { asrockProfileTexts } from './profile-copies.ts';
 import { cleanText, createRowIndex, englishTable } from './rows.ts';
 import type { RowIndex, RowInfo } from './rows.ts';
 import { DEFAULT_RULES } from './rules.ts';
@@ -66,7 +74,9 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
   const listeners = new Set<() => void>();
   const boot = createBootList(model, hardware, index);
   const eco = createEcoPage(model);
-  const numberEntry = model.interface.family === 'evga' ? createEvgaEntries(model) : createNumberEntries(model);
+  const numberRules = readNumberRules(model);
+  const textEntry = createAsusFields(model);
+  const numberEntry = model.interface.vendor === 'asrock' ? createAsrockEntries(model, numberRules) : model.interface.family === 'evga' ? createEvgaEntries(model) : model.interface.family.startsWith('msi') ? createMsiEntries(model, () => hardware.get().memory.generation === 'DDR4') : createNumberEntries(model);
 
   const isUser = (r: CompiledRule): boolean => r.rank <= 0;
 
@@ -179,12 +189,11 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
     if (mode) voltageMode = { page: `${info.formSetId}/${info.formId}`, text: mode[1]! };
   }
 
-  /** The driver's own words by the first two words of the line: "Target DRAM" gives "Target DRAM Frequency : ". */
-  const lead = (line: string): string => line.trim().split(/\s+/, 2).join(' ').toLowerCase();
-  const driverWords = new Map((model.driverLines ?? []).filter((l) => (model.driverLines ?? []).filter((x) => lead(x) === lead(l)).length === 1).map((l) => [lead(l), l.replace(/%dMHz$/i, '')]));
+  const targetLine = asusTargetLines(model.driverLines ?? []);
 
   const own = asusLines(model);
   const profileLines = msiProfileLines(model);
+  const tableLines = boardTableLines(model);
   /** Boards before DDR5 write "3600MHz" where newer ones write "6000MT/s"; the profile line tells which. */
   const saysMHz = model.interface.vendor === 'msi' && (model.driverLines ?? []).some((l) => /^Profile%d: DDR\d %dMHz/.test(l));
   const evga = model.interface.family === 'evga' ? evgaLines(model) : null;
@@ -206,8 +215,12 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
   function withoutRule(row: PageRow, info: RowInfo): ReturnType<RuntimeRowProvider['resolveText']> {
     // The boot list replaces its own templates.
     const entry = row.entry;
-    // A grayed field is a display, and shows what is really set.
-    if (entry && typeof row.value === 'number' && (!row.grayed || row.value !== 0)) return { valueText: entry.format(row.value), origin: entry.origin };
+    // A grayed field is a display, and shows what is really set. MSI and ASRock write it like any other.
+    if (entry && !entry.plain && typeof row.value === 'number' && (!row.grayed || row.value !== 0 || model.interface.vendor === 'msi' || model.interface.vendor === 'asrock')) {
+      // The name can still hold the driver's template for the value in use: "CAS# Latency (tCL) %d".
+      const prompt = row.prompt.includes('%') ? fillPlaceholders(row, info, model, hardware.get())?.prompt : undefined;
+      return { ...(prompt !== undefined && { prompt }), valueText: entry.format(row.value), origin: entry.origin };
+    }
     // ASUS boards for AM3+ and FM2 have one empty line under "CPU Information".
     if (info.blank && /^CPU Information$/i.test(info.section) && model.interface.vendor === 'asus' && !isUnknown(hardware.get(), 'cpu')) return { prompt: hardware.get().cpu.model, origin: { tag: 'simulated', rule: 'asus-cpu-name-line' } };
     const number = gigabyteNumber(row, info);
@@ -233,6 +246,8 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
       if (line !== undefined && line !== null) return { ...(row.kind === 'subtitle' ? { prompt: line } : { valueText: line }), origin: { tag: 'simulated', rule: 'asus-driver-lines' } };
       const profileLine = profileLines.get(row.key)?.(hardware.get(), 0);
       if (profileLine) return { prompt: profileLine, origin: { tag: 'simulated', rule: 'msi-profile-line' } };
+      const tableLine = tableLines.get(row.key);
+      if (tableLine) return { ...tableLine, origin: { tag: 'extracted', rule: 'board-tables' } };
       if (row.kind === 'ref') {
         const prompt = boot.promptOf(info);
         return prompt === null ? withoutRule(row, info) : { prompt, origin: { tag: 'simulated', rule: 'boot-list' } };
@@ -241,12 +256,12 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
         const text = withWeekday(row.valueText);
         return text === null ? null : { valueText: text, origin: row.valueOrigin };
       }
-      // The driver writes the profile over "Profile #1": "D.O.C.P DDR4-%4d %d-%d-%d-%d" and "-%d.%02dV".
-      const nth = row.kind === 'oneOf' && info.prompt === 'D.O.C.P.' && model.interface.vendor === 'asus' ? /^Profile #(\d)$/.exec(cleanText(row.valueText))?.[1] : undefined;
-      const profile = nth ? hardware.get().memory.profiles.filter((p) => p.kind === 'XMP' || p.kind === 'DOCP')[Number(nth) - 1] : undefined;
-      if (profile) {
-        const { cl, rcd, rp, ras } = profile.timings;
-        return { valueText: `D.O.C.P DDR4-${profile.speedMTs} ${cl}-${rcd}-${rp}-${ras}-${profile.voltage.toFixed(2)}V`, origin: { tag: 'simulated', rule: 'asus-docp-profile' } };
+      const { vendor } = model.interface;
+      const texts: Map<unknown, string | null> | null = row.kind !== 'oneOf' || (vendor !== 'asus' && vendor !== 'asrock') ? null
+        : vendor === 'asus' ? asusProfileTexts(model, row.question, info.prompt, row.options ?? [], hardware.get()) : asrockProfileTexts(row.options ?? [], hardware.get());
+      if (texts) {
+        const chosen = texts.get(row.value);
+        return { ...(chosen != null && { valueText: chosen }), optionTexts: texts, origin: { tag: 'simulated', rule: `${vendor}-memory-profile` } };
       }
       if (info.prompt === '> CPU Core Ratio' && model.interface.vendor === 'asus' && hasPlainRatio(hardware.get())) {
         return { ...withoutRule(row, info), prompt: 'CPU Core Ratio', origin: { tag: 'inferred', rule: 'asus-amd-plain-ratio' } };
@@ -257,10 +272,12 @@ export function createRuntimeProvider(model: FirmwareModel, hardware: HardwareSt
       if (!found) return withoutRule(row, info);
       const origin = originOf(found.hit);
       if (found.value === KEEP) return { valueText: row.kind === 'subtitle' ? '' : info.liveOption !== undefined ? info.original : row.valueText, origin };
-      if (row.kind === 'subtitle') return { prompt: /N\/A\s*$/i.test(row.prompt) ? `${driverWords.get(lead(row.prompt)) ?? row.prompt.replace(/N\/A\s*$/i, '')}${found.value}` : found.value, origin };
+      if (row.kind === 'subtitle') return { prompt: /N\/A\s*$/i.test(row.prompt) ? targetLine(row.prompt, found.value, hardware.get()) ?? row.prompt.replace(/N\/A\s*$/i, '') + found.value : found.value, origin };
       return { valueText: saysMHz ? found.value.replace(/^(\d+)MT\/s$/, '$1MHz') : found.value, origin };
     },
     numberEntry,
+    numberRules: () => numberRules,
+    textEntry,
     dynamicRows: (page, rows) => (a8 ? a8.rowsFor(page.formId, rows) : [...boot.rowsFor(page, rows), ...eco(page, rows, hardware.get())]),
     setDynamicValue(key, value) {
       const result = boot.setValue(key, value);

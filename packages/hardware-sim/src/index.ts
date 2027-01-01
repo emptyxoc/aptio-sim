@@ -2,7 +2,7 @@ export { createHardwareStore, DEFAULT_CLOCK_MS } from './store.ts';
 export type { HardwareStoreOptions, SimulatedHardwareStore } from './store.ts';
 export { NO_HARDWARE, PRESETS, presetById } from './presets.ts';
 export type { BoardExtras, SimulatedBoard } from './board.ts';
-export { platformOf, presetFromIdentity, presetsFor } from './platform.ts';
+export { platformOf, presetFromIdentity, presetsFor, presetsFromIdentity } from './platform.ts';
 export type { Platform } from './platform.ts';
 export { HardwareValidationError, validateHardware } from './validate.ts';
 export type { HardwareIssue } from './validate.ts';

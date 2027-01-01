@@ -15,7 +15,7 @@ const dies = (s: HardwareState): number => Math.max(1, Math.ceil(s.cpu.cores / 8
 
 /** As in MSI's driver: only 4 has "XMP High Frequency Support" (Zen 2), only 4 and 6 have a ratio for each die. */
 const AM4_KINDS: Record<number, number> = { 0x660f: 0, 0x800f: 1, 0x810f: 2, 0x820f: 2, 0x870f: 4, 0x860f: 5, 0xa20f: 6, 0xa50f: 7 };
-const am4Kind = (s: HardwareState): number | null => (group(s) === 0x800f && low(s) === 8 ? 3 : AM4_KINDS[group(s)] ?? null);
+export const am4Kind = (s: HardwareState): number | null => (group(s) === 0x800f && low(s) === 8 ? 3 : AM4_KINDS[group(s)] ?? null);
 
 /**
  * 4 has the memory rows of AMD's own Granite Ridge page (a drive strength for each power state), 2 and 3 those of

@@ -16,7 +16,7 @@ const two = (n: number): string => String(n).padStart(2, '0');
 const OFF = /^\[?(?:disabled?|off|auto|none)\]?$/i;
 
 /**
- * Functions outside the menus that boards of several makers share: language list, clock, favourites, boot order.
+ * Functions outside the menus that boards of several manufacturers share: language list, clock, favourites, boot order.
  * They are shown on pages and in windows the board has anyway.
  */
 export class SetupExtras {

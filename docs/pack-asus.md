@@ -35,7 +35,7 @@ The other boards were not compared with pictures.
 - Version and year of the bottom line: from AMITSE's code, in four forms of call, on 64-bit builds up to 2.22. Where they are not found, the line shows `?`.
 - X99-A and Rampage V Extreme: the menu order list of the file lacks tabs that its page list has. When two or more with new names are missing, the page list is used.
 - Key list: `F1` help, `F2` previous values, `F5` optimized defaults, `F10` save, `F12` print screen, `Esc` back. Shown in the help window.
-- Colour codes inside texts: `\x1b[1;33;m` and `[;44;m` yellow, `[1;45;m` normal.
+- Colour codes inside texts, `\x1b[;44;m`: 30 to 45, looked up in a table of 16 colours. The table is the same on all images from Z97 to Z890.
 
 ## Measured, because the image has it only as code
 
@@ -58,7 +58,8 @@ Drawn from each board's own stored page. The fans, their settings, limits and st
 Laid beside pictures of the Maximus VII Impact, Maximus XI Hero (the question) and Z890 Hero. The page of the B850I was not compared.
 
 - Changes stay only after "Apply"; "Exit" and Esc put the old values back.
-- `inferred`: the curves of Silent and Turbo (code in the image; ours are plausible only), Standard of boards with 3 points (read off a picture of the Maximus VII Impact), Full Speed on boards without such a value (stored as Manual with 100 %), the PWM side of the switch when the fan is on Auto, the order of the keyboard focus.
+- The curves of Standard, Silent and Turbo are tables in the Setup driver from the 500 series on (`fan-curves.ts` in interface-assets). Older boards give them to the fan controller as register lists. Those of four boards from Z87 to Z170 hold the same numbers as the tables of the B560M-A and B660M-A, so all boards with 3 points use them (`inferred`).
+- `inferred`: Full Speed on boards without such a value (stored as Manual with 100 %), the PWM side of the switch when the fan is on Auto, the order of the keyboard focus.
 - Measured: curve colour, fan pictures, line distance on 1920 x 1080 pages, the darkened menu around the page.
 - "Fan off" is left out for a fan whose forms have no such question.
 - Qfan Tuning measures nothing: it shows the image's question and closing message with unchanged numbers (`simulated`).
@@ -83,12 +84,12 @@ Other regions differ in content (values, time, version). A search over shifts of
 1. **EZ Tuning Wizard bulb** is larger on the screenshots of 1005; ours is the picture in 1602. Probably another BIOS version. Not proven.
 2. **"Prediction"** in the hardware monitor shows `-`, as stored in the image. The board computes these numbers. Boards for AMD processors show it only when the setup offers "AI Optimized"; the others show processor, memory and voltages. That is seen on a ROG STRIX B550-F GAMING and assumed for the rest.
 3. **Yellow target lines** and the **order of monitor values** are rules from the pictures (`inferred`). The yellow rule looks at the English text, so it does not work in other languages.
-4. **Save window**: the window is the image's own; how a change is written in its list is a guess (`inferred`, `change-line-format`).
+4. **Save window**: the window is the image's own; its list shows each change as `name [old]->[new]`, the format string of AMITSE on every board since 2012.
 5. **Password** uses the plain message window, not the image's password window.
 6. **Mouse pointer** is not drawn.
 7. **Not drawn, the app says so**: AURA, EZ Tuning Wizard, ReSize BAR, Q-Dashboard, "Switch all", "Search on FAQ", MemTest86, the help pages of the Z890 boards, and Search on boards that do not store its window.
 8. Voltage boxes left of the edit fields and the CHA/CHB columns of DRAM timings are not drawn.
 9. Hover colours come from the data but only few states are visible in the pictures.
-10. Empty ratios, voltages and timings show "Auto" (inferred, [bindings.md](bindings.md)).
+10. Ratios, voltages and timings follow the board's own table ([bindings.md](bindings.md)). The few fields without an entry show "Auto" when empty, by assumption.
 11. **TUF GAMING B850I** has a newer design, with the rules `monitor-line-styles` and `heading-icon-styles` (texts starting with `$SubtitleIcon$`). Known gaps: the On/Off switch names no pictures in its style; the title font C4D1172F is not in the file, the main font stands in; places inside the clock are scaled from the older design; the bar of the focused row is dark red as stored, the board may recolour it; My Favorite shows colour codes and lacks the buttons below.
 12. EZ Mode: the gauge picture 0x704 and long SATA lists were not checked.

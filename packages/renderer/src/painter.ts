@@ -1,3 +1,4 @@
+import { Backdrop } from './backdrop.ts';
 import type { Rect, SceneRegion } from '@aptio/contracts';
 import type { Canvas, CanvasKit, Paint } from 'canvaskit-wasm';
 import type { TextFont } from './fonts.ts';
@@ -63,31 +64,44 @@ export interface FrameRecord {
  * whole pixels are exact.
  */
 export class Painter {
-  readonly canvas: Canvas;
+  readonly #canvas: Canvas;
   readonly timeMs: number;
   readonly #ck: CanvasKit;
   readonly #fill: Paint;
   readonly #pic: Paint;
   readonly #record: FrameRecord;
+  readonly #backdrop: Backdrop;
   #clip: Rect | null = null;
+  #layers = 0;
 
-  constructor(ck: CanvasKit, canvas: Canvas, paints: { fill: Paint; picture: Paint }, record: FrameRecord, timeMs: number) {
+  constructor(ck: CanvasKit, canvas: Canvas, paints: { fill: Paint; picture: Paint }, record: FrameRecord, timeMs: number, backdrop = new Backdrop(ck)) {
     this.#ck = ck;
-    this.canvas = canvas;
+    this.#canvas = canvas;
     this.timeMs = timeMs;
     this.#fill = paints.fill;
     this.#pic = paints.picture;
     this.#record = record;
+    this.#backdrop = backdrop;
+  }
+
+  /** Every drawing outside `picture` reports its place, or an old backdrop could cover it. */
+  #touch(x: number, y: number, width: number, height: number, margin = 0): void {
+    const r = { x: x - margin, y: y - margin, width: width + 2 * margin, height: height + 2 * margin };
+    this.#backdrop.touch(this.#clip ? intersect(this.#clip, r) : r);
   }
 
   // ----- shapes
 
-  clear(argb: Argb): void { this.canvas.clear(toSkia(argb)); }
+  clear(argb: Argb): void {
+    this.#canvas.clear(toSkia(argb));
+    if (this.#clip || this.#layers > 0) this.#touch(-1e6, -1e6, 2e6, 2e6); else this.#backdrop.cleared(argb);
+  }
 
   rect(r: Rect, argb: Argb): void {
     if (r.width <= 0 || r.height <= 0) return;
+    this.#touch(r.x, r.y, r.width, r.height, 1);
     this.#fill.setColor(toSkia(argb));
-    this.canvas.drawRect4f(r.x, r.y, r.x + r.width, r.y + r.height, this.#fill);
+    this.#canvas.drawRect4f(r.x, r.y, r.x + r.width, r.y + r.height, this.#fill);
   }
 
   /** Outline inside `r`, `line` pixels thick. */
@@ -100,20 +114,22 @@ export class Painter {
 
   /** Smoothed corners. */
   roundRect(r: Rect, radius: number, argb: Argb): void {
+    this.#touch(r.x, r.y, r.width, r.height, 1);
     this.#fill.setColor(toSkia(argb));
     this.#fill.setAntiAlias(true);
-    this.canvas.drawRRect(this.#ck.RRectXY(this.#ck.XYWHRect(r.x, r.y, r.width, r.height), radius, radius), this.#fill);
+    this.#canvas.drawRRect(this.#ck.RRectXY(this.#ck.XYWHRect(r.x, r.y, r.width, r.height), radius, radius), this.#fill);
     this.#fill.setAntiAlias(false);
   }
 
   gradient(r: Rect, stops: GradientStop[], direction: 'down' | 'right' = 'down'): void {
     if (r.width <= 0 || r.height <= 0 || stops.length === 0) return;
     const ck = this.#ck;
+    this.#touch(r.x, r.y, r.width, r.height, 1);
     const end = direction === 'down' ? [r.x, r.y + r.height] : [r.x + r.width, r.y];
     const shader = ck.Shader.MakeLinearGradient([r.x, r.y], end, stops.map((s) => toSkia(s.argb)), stops.map((s) => s.at), ck.TileMode.Clamp);
     this.#fill.setColor(ck.BLACK);
     this.#fill.setShader(shader);
-    this.canvas.drawRect4f(r.x, r.y, r.x + r.width, r.y + r.height, this.#fill);
+    this.#canvas.drawRect4f(r.x, r.y, r.x + r.width, r.y + r.height, this.#fill);
     this.#fill.setShader(null);
     shader.delete();
   }
@@ -131,6 +147,7 @@ export class Painter {
   }
 
   polyline(points: { x: number; y: number }[], argb: Argb, thickness = 1): void {
+    this.#touchPoints(points, thickness + 1);
     const ck = this.#ck;
     const p = this.#fill;
     p.setColor(toSkia(argb));
@@ -138,28 +155,39 @@ export class Painter {
     p.setStyle(ck.PaintStyle.Stroke);
     p.setStrokeWidth(thickness);
     for (let i = 1; i < points.length; i++) {
-      this.canvas.drawLine(points[i - 1]!.x, points[i - 1]!.y, points[i]!.x, points[i]!.y, p);
+      this.#canvas.drawLine(points[i - 1]!.x, points[i - 1]!.y, points[i]!.x, points[i]!.y, p);
     }
     p.setStyle(ck.PaintStyle.Fill);
     p.setAntiAlias(false);
   }
 
   /** Filled, smoothed shape through the points. */
+  #touchPoints(points: { x: number; y: number }[], margin: number): void {
+    if (points.length === 0) return;
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    this.#touch(x, y, Math.max(...xs) - x, Math.max(...ys) - y, margin);
+  }
+
   polygon(points: { x: number; y: number }[], argb: Argb): void {
+    this.#touchPoints(points, 1);
     if (points.length < 3) return;
     const path = this.#ck.Path.MakeFromSVGString(`M${points.map((p) => `${p.x} ${p.y}`).join('L')}Z`);
     if (!path) return;
     this.#fill.setColor(toSkia(argb));
     this.#fill.setAntiAlias(true);
-    this.canvas.drawPath(path, this.#fill);
+    this.#canvas.drawPath(path, this.#fill);
     this.#fill.setAntiAlias(false);
     path.delete();
   }
 
   circle(x: number, y: number, radius: number, argb: Argb): void {
+    this.#touch(x, y, 0, 0, radius + 1);
     this.#fill.setColor(toSkia(argb));
     this.#fill.setAntiAlias(true);
-    this.canvas.drawCircle(x, y, radius, this.#fill);
+    this.#canvas.drawCircle(x, y, radius, this.#fill);
     this.#fill.setAntiAlias(false);
   }
 
@@ -171,20 +199,27 @@ export class Painter {
     const src = o.src ?? { x: 0, y: 0, width: pic.width, height: pic.height };
     const w = o.width ?? src.width;
     const h = o.height ?? src.height;
-    this.#withPicturePaint(o, (paint) => {
+    const draw = (): void => this.#withPicturePaint(o, (paint) => {
       const ck = this.#ck;
       const linear = o.filter === 'linear' && (w !== src.width || h !== src.height);
       const flip = o.flipX === true || o.flipY === true;
       if (flip) {
-        this.canvas.save();
-        this.canvas.translate(o.flipX ? x + w : x, o.flipY ? y + h : y);
-        this.canvas.scale(o.flipX ? -1 : 1, o.flipY ? -1 : 1);
+        this.#canvas.save();
+        this.#canvas.translate(o.flipX ? x + w : x, o.flipY ? y + h : y);
+        this.#canvas.scale(o.flipX ? -1 : 1, o.flipY ? -1 : 1);
       }
-      this.canvas.drawImageRectOptions(pic.image, ck.XYWHRect(src.x, src.y, src.width, src.height),
+      this.#canvas.drawImageRectOptions(pic.image, ck.XYWHRect(src.x, src.y, src.width, src.height),
         flip ? ck.XYWHRect(0, 0, w, h) : ck.XYWHRect(x, y, w, h),
         linear ? ck.FilterMode.Linear : ck.FilterMode.Nearest, ck.MipmapMode.None, paint);
-      if (flip) this.canvas.restore();
+      if (flip) this.#canvas.restore();
     });
+    if (this.#layers > 0) {
+      draw();
+      this.#touch(x, y, w, h, 1);
+    } else {
+      const how = [src.x, src.y, src.width, src.height, o.alpha ?? 1, o.tint ?? '', o.filter ?? '', o.flipX === true, o.flipY === true].join();
+      this.#backdrop.picture(this.#canvas, pic.image, { x, y, width: w, height: h }, this.#clip, how, draw);
+    }
     return true;
   }
 
@@ -221,13 +256,14 @@ export class Painter {
     if (!pic) return false;
     const s = o.src ?? { x: 0, y: 0, width: pic.width, height: pic.height };
     if (s.width <= 0 || s.height <= 0) return true;
+    this.#touch(r.x, r.y, r.width, r.height, 1);
     this.#withPicturePaint(o, (paint) => {
       const ck = this.#ck;
       for (let y = 0; y < r.height; y += s.height) {
         for (let x = 0; x < r.width; x += s.width) {
           const w = Math.min(s.width, r.width - x);
           const h = Math.min(s.height, r.height - y);
-          this.canvas.drawImageRectOptions(pic.image, ck.XYWHRect(s.x, s.y, w, h),
+          this.#canvas.drawImageRectOptions(pic.image, ck.XYWHRect(s.x, s.y, w, h),
             ck.XYWHRect(r.x + x, r.y + y, w, h), ck.FilterMode.Nearest, ck.MipmapMode.None, paint);
         }
       }
@@ -255,7 +291,9 @@ export class Painter {
     if (t === '') return 0;
     const w = font.width(t);
     const left = o.align === 'right' ? x - w : o.align === 'centre' ? x - Math.floor(w / 2) : x;
-    font.draw(this.canvas, t, left, baseline, argb);
+    // Letters can reach beyond their line.
+    this.#touch(left, baseline - font.lineHeight, w, 2 * font.lineHeight, font.lineHeight);
+    font.draw(this.#canvas, t, left, baseline, argb);
     return w;
   }
 
@@ -280,25 +318,27 @@ export class Painter {
   clip(r: Rect, fn: () => void): void {
     const before = this.#clip;
     const next = before ? intersect(before, r) : r;
-    this.canvas.save();
-    this.canvas.clipRect(this.#ck.XYWHRect(r.x, r.y, r.width, r.height), this.#ck.ClipOp.Intersect, false);
+    this.#canvas.save();
+    this.#canvas.clipRect(this.#ck.XYWHRect(r.x, r.y, r.width, r.height), this.#ck.ClipOp.Intersect, false);
     this.#clip = next;
     try {
       fn();
     } finally {
       this.#clip = before;
-      this.canvas.restore();
+      this.#canvas.restore();
     }
   }
 
   /** Everything drawn in `fn` becomes one layer with this opacity: fades and disabled dialogs. */
   fade(alpha: number, fn: () => void): void {
     this.#pic.setAlphaf(alpha);
-    this.canvas.saveLayer(this.#pic);
+    this.#canvas.saveLayer(this.#pic);
+    this.#layers++;
     try {
       fn();
     } finally {
-      this.canvas.restore();
+      this.#layers--;
+      this.#canvas.restore();
       this.#pic.setAlphaf(1);
     }
   }

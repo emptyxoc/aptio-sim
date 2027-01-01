@@ -1,12 +1,16 @@
 import type { Expr, FirmwareModel, HardwareState, Question, SetupSession, Variant } from '@aptio/contracts';
 import type { SimulatedBoard } from '@aptio/hardware-sim';
 import { findAodBytes } from './aod-amd.ts';
-import { findAsrockBytes } from './asrock-amd.ts';
+import { findAsrockAm4Bytes, findAsrockBytes } from './asrock-amd.ts';
 import { findGigabyteBytes } from './gigabyte-amd.ts';
 import { findDetectedBytes, findPermissionBytes } from './asus-amd.ts';
+import { findXmpBytes, profilesOf } from './asus-profiles.ts';
+import { countValue, featureValue, findCountBytes, findFeatureBytes, findSlotBytes, slotValue } from './intel-features.ts';
+import { findProfileCopies } from './profile-copies.ts';
 import { findMsiBytes } from './msi-amd.ts';
 import { asusLines } from './asus-lines.ts';
 import { alternativeValue, amdFamily, findAlternatives, findFamilyBytes } from './alternatives.ts';
+import { slotByName } from './computed.ts';
 import { englishTable } from './rows.ts';
 
 /**
@@ -202,6 +206,53 @@ function profileRows(model: Pick<FirmwareModel, 'formSets' | 'stringTables'>): {
   return [...out.values()];
 }
 
+/**
+ * ASUS: a driver notes for each monitoring chip and fan header whether it is there (1), not there (0) or switched off (2), and the
+ * readings of the Monitor pages are hidden while it is 0. Left at 0: coolers sold apart (ROG RYUJIN) and the raw inputs of the chip
+ * ("SIO VIN6 Voltage"), which stand beside the named voltages.
+ */
+const MONITOR_STORES = /^(?:AsusHwmDeviceStatus|SetupHWMFeatures)$/;
+function monitorBytes(model: Pick<FirmwareModel, 'formSets' | 'stringTables' | 'varStores'>): Place[] {
+  const stores = new Set(model.varStores.filter((v) => MONITOR_STORES.test(v.name ?? '')).map((v) => v.id));
+  if (stores.size === 0) return [];
+  const found = new Map<string, { place: Place; prompts: string[] }>();
+  for (const formSet of model.formSets) {
+    const text = englishTable(model, formSet);
+    const places = new Map<number, Place>();
+    const items = formSet.forms.flatMap((f) => f.items);
+    for (const item of items) if (item.kind !== 'subtitle' && item.kind !== 'text' && item.storage && stores.has(item.storage.varStoreId)) places.set(item.questionId, item.storage);
+    for (const item of items) for (const e of item.visibility.suppressIf) {
+      const op = e.length === 1 ? e[0] : undefined;
+      const place = op?.op === 'eqIdVal' && op.value === 0 ? places.get(op.questionId) : undefined;
+      if (!place) continue;
+      const byte = found.get(at(place)) ?? { place, prompts: [] };
+      found.set(at(place), byte);
+      byte.prompts.push((text[item.promptId] ?? '').trim());
+    }
+  }
+  return [...found.values()].filter((b) => !b.prompts.some((p) => /^(?:ROG|SIO|EC) /.test(p))).map((b) => b.place);
+}
+
+/** MSI: the page of a memory socket ("DIMM1 Memory SPD", "DIMMA1 Memory SPD") is hidden while a byte of the drivers is 0. */
+function socketBytes(model: Pick<FirmwareModel, 'formSets' | 'stringTables'>): { place: Place; name: string }[] {
+  const out = new Map<string, { place: Place; name: string }>();
+  for (const formSet of model.formSets) {
+    const text = englishTable(model, formSet);
+    const items = formSet.forms.flatMap((f) => f.items);
+    for (const item of items) {
+      const name = item.kind === 'ref' ? /^(DIMM(?:[A-D][12]|\d)) Memory SPD$/.exec((text[item.promptId] ?? '').trim())?.[1] : undefined;
+      if (!name) continue;
+      for (const e of item.visibility.suppressIf) {
+        const op = e.length === 1 ? e[0] : undefined;
+        if (op?.op !== 'eqIdVal' || op.value !== 0) continue;
+        const by = items.find((q) => q.kind !== 'subtitle' && q.kind !== 'text' && q.questionId === op.questionId);
+        if (by && by.kind !== 'subtitle' && by.kind !== 'text' && by.storage?.width === 1) out.set(at(by.storage), { place: by.storage, name });
+      }
+    }
+  }
+  return [...out.values()];
+}
+
 const uintAt = (expr: Expr, i: number): number | null => { const op = expr[i]; return op?.op === 'uint' ? Number(op.value) : null; };
 
 /**
@@ -233,14 +284,26 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
   const able = abilities(model);
   const counts = profileCounts(model);
   const rows = profileRows(model);
+  const sockets = socketBytes(model);
+  const monitors = monitorBytes(model);
+  const xmpBytes = findXmpBytes(model);
+  const features = findFeatureBytes(model);
+  const coreCounts = findCountBytes(model);
+  const slotBytes = findSlotBytes(model);
+  const copies = findProfileCopies(model);
   const alternatives = findAlternatives(model);
   const module = asusLines(model).module;
   const families = findFamilyBytes(model);
-  const detected = [...findDetectedBytes(model), ...findPermissionBytes(model), ...findMsiBytes(model), ...findAodBytes(model), ...findGigabyteBytes(model), ...findAsrockBytes(model)];
+  const detected = [...findDetectedBytes(model), ...findPermissionBytes(model), ...findMsiBytes(model), ...findAodBytes(model), ...findGigabyteBytes(model), ...findAsrockBytes(model), ...findAsrockAm4Bytes(model)];
   return (state, variantId = null) => {
     const out: MachineByte[] = [];
     // First, so that the bytes below, which are better known, win.
     for (const a of alternatives) out.push({ varStoreId: a.varStoreId, offset: a.offset, value: alternativeValue(a, state) });
+    for (const p of monitors) out.push({ varStoreId: p.varStoreId, offset: p.offset, value: 1 });
+    for (const f of features) { const value = featureValue(f, state); if (value !== null) out.push({ varStoreId: f.varStoreId, offset: f.offset, value }); }
+    for (const c of coreCounts) { const value = countValue(c, state); if (value !== null) out.push({ varStoreId: c.varStoreId, offset: c.offset, value }); }
+    for (const b of slotBytes) out.push({ varStoreId: b.varStoreId, offset: b.offset, value: slotValue(b, state) });
+    for (const p of xmpBytes) out.push({ varStoreId: p.varStoreId, offset: p.offset, value: (1 << Math.min(profilesOf(state, 'XMP').length, 3)) - 1 });
     const family = amdFamily(state);
     if (family !== null) for (const p of families) out.push({ ...p, value: family });
     if (state.cpu.manufacturer === 'AMD') for (const d of detected) { const value = d.value(state); if (value !== null) out.push({ varStoreId: d.varStoreId, offset: d.offset, value }); }
@@ -248,6 +311,7 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
     for (const a of able) { const value = abilityValue(a, state); if (value !== null) out.push({ varStoreId: a.place.varStoreId, offset: a.place.offset, value }); }
     if (state.memory.slots.some((s) => s.populated)) for (const p of module) out.push({ varStoreId: p.varStoreId, offset: p.offset, value: p.value(state) });
     if (state.memory.slots.length > 0) {
+      for (const s of sockets) out.push({ varStoreId: s.place.varStoreId, offset: s.place.offset, value: slotByName(state, s.name)?.populated ? 1 : 0 });
       const xmp = state.memory.profiles.filter((p) => p.kind === 'XMP' || p.kind === 'DOCP').length;
       const expo = state.memory.profiles.filter((p) => p.kind === 'EXPO').length;
       for (const p of counts) out.push({ varStoreId: p.varStoreId, offset: p.offset, value: xmp === 0 ? 0 : xmp === 1 ? 2 : 4 });
@@ -256,6 +320,7 @@ export function createMachineBytes(model: Pick<FirmwareModel, 'formSets' | 'stri
       const mask = (kinds: Set<Kind>): number => (1 << Math.min((kinds.has('XMP') ? xmp : 0) + (kinds.has('EXPO') ? expo : 0), 5)) - 1;
       const value: Record<Exclude<Role, 'supported'>, number> = { both: xmp && expo ? 1 : 0, 'no-xmp': xmp ? 0 : 1, 'no-expo': expo ? 0 : 1 };
       for (const p of profile) out.push({ varStoreId: p.place.varStoreId, offset: p.place.offset, value: p.role === 'supported' ? mask(p.kinds) : value[p.role] });
+      for (const c of copies) out.push({ varStoreId: c.varStoreId, offset: c.offset, value: c.values[Math.min(xmp, 2)]! });
     }
     return out;
   };

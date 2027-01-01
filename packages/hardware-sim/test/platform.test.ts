@@ -33,6 +33,10 @@ describe('platform', () => {
   it('offers everything when the platform is unknown, but guesses nothing', () => {
     expect(ids(identity({}))).toEqual(['none', ...PRESETS.map((p) => p.id)]);
   });
+  it('takes a processor the file has a microcode update for, not one that only has pages', () => {
+    const variants: Variant[] = [{ id: 'a', label: 'Granite Ridge', cpuFamilies: ['Granite Ridge'], formSetIds: [] }];
+    expect(ids(identity({ board: 'PRO B650M-B', cpuFamilies: ['Raphael (Zen 4)'] }), variants)[0]).toBe('x870e-7950x');
+  });
   it('follows the processor family of the variants', () => {
     const variants: Variant[] = [{ id: 'a', label: 'Phoenix', cpuFamilies: ['Phoenix'], formSetIds: [] }];
     expect(ids(identity({ board: 'X870E AORUS MASTER' }), variants)).toEqual(['x870e-8700g', 'x870e-8600g-ddr5']);

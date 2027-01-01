@@ -1,7 +1,7 @@
 import type {
   ChangeEntry, DefaultsKind, Expr, ExprToken, FirmwareModel, Form, FormItem, FormRef, FormSet, HiddenReason, OptionValue,
   Origin, PageRow, PageView, Profile, ProfileImportReport, Question, QuestionValue, RuntimeRowProvider, SetResult,
-  SetupSession, StringTable, TabInfo, Tri, ViewMode, Visibility,
+  SetupSession, StringTable, TabInfo, TextEntry, Tri, ViewMode, Visibility,
 } from '@aptio/contracts';
 import { UNDEFINED, UNKNOWN, evaluate, evaluateCondition } from './expr.ts';
 import type { ExprContext, ExprValue } from './expr.ts';
@@ -9,7 +9,7 @@ import { PASSWORD_MASK, formatValue, isPlaceholder } from './format.ts';
 import { exportProfile, importProfile } from './profile.ts';
 import type { ProfileHost } from './profile.ts';
 import { Stores, bitsOf, displayed, fromRaw, holdsValue, toRaw } from './stores.ts';
-import type { Layer } from './stores.ts';
+import type { Layer, Place } from './stores.ts';
 
 export interface SessionOptions {
   language?: string;
@@ -688,7 +688,11 @@ export class Session implements SetupSession, ProfileHost {
     const bytes = place.store[layer];
     switch (q.kind) {
       case 'checkbox': return this.stores.readRaw(place, bytes) !== 0n;
-      case 'string': return this.stores.readText(place, bytes);
+      case 'string': {
+        const text = this.stores.readText(place, bytes);
+        const own = text === '' ? this.textEntry(q) : null;
+        return own ? own.text(this.storedNumber(own, place, bytes)) : text;
+      }
       case 'orderedList': return this.stores.readList(place, bytes).filter((v) => v !== 0);
       case 'date': {
         const b = bytes.subarray(place.offset, place.offset + place.length);
@@ -697,6 +701,24 @@ export class Session implements SetupSession, ProfileHost {
       case 'time': return this.stores.readList({ ...place, width: 1 }, bytes);
       default: return fromRaw(displayed(q, this.stores.readRaw(place, bytes)));
     }
+  }
+
+  /** Text fields that hold a number: the setup writes the text from the number next to it. */
+  private textEntry(q: Question): TextEntry | null {
+    const own = q.kind === 'string' ? this.provider?.textEntry?.(q.key) ?? null : null;
+    return own && own.place + own.width <= this.stores.place(q).store.current.length ? own : null;
+  }
+
+  private storedNumber(own: TextEntry, place: Place, bytes: Uint8Array): number {
+    return Number(this.stores.readRaw({ store: place.store, offset: own.place, length: own.width, width: own.width }, bytes));
+  }
+
+  private writeNumberText(q: Question, own: TextEntry, number: number): void {
+    const { store } = this.stores.place(q);
+    for (let i = 0; i < own.width; i++) store.current[own.place + i] = Math.floor(number / 256 ** i) % 256;
+    // The file has no text, only the number. Going back to it is no change.
+    const text = own.text(number);
+    this.write(q, this.stores.readText(this.stores.place(q), store.saved) === '' && this.read(q, 'saved') === text ? '' : text);
   }
 
   getValue(key: string): QuestionValue {
@@ -785,8 +807,8 @@ export class Session implements SetupSession, ProfileHost {
         const limits = this.limits(q);
         const { min, max } = limits ?? this.widthLimits(q);
         if (raw < min || raw > max) return `Enter a value from ${this.number(q, min)} to ${this.number(q, max)}.`;
-        const step = limits?.step ?? 0n;
-        return step > 1n && (raw - min) % step !== 0n ? `The value changes in steps of ${this.number(q, step)}.` : null;
+        // A value between two steps is no error: most setups keep or lower it (NumberRules.grid).
+        return null;
       }
       case 'orderedList': {
         if (!Array.isArray(value)) return 'Enter a list of options.';
@@ -828,7 +850,10 @@ export class Session implements SetupSession, ProfileHost {
     this.stores.write(q, place, place.store[layer], value);
   }
 
-  setValue(key: string, value: QuestionValue): SetOutcome {
+  setValue(key: string, value: QuestionValue): SetOutcome { return this.set(key, value); }
+
+  /** `number`: for text fields that hold one, taken as it is. */
+  private set(key: string, value: QuestionValue, number?: number): SetOutcome {
     const entry = this.byKey.get(key);
     if (!entry) return this.setDynamic(key, value);
     const { set, item: q } = entry;
@@ -858,7 +883,9 @@ export class Session implements SetupSession, ProfileHost {
 
     const place = this.stores.place(q);
     const before = this.stores.slice(place, 'current');
-    this.write(q, value);
+    const own = this.textEntry(q);
+    if (own) this.writeNumberText(q, own, number ?? own.accept(String(value), this.storedNumber(own, place, place.store.current)));
+    else this.write(q, value);
     const refused = this.failed(entry, 'inconsistentIf');
     if (refused !== null) {
       place.store.current.set(before, place.offset);
@@ -898,7 +925,10 @@ export class Session implements SetupSession, ProfileHost {
     return { ok: true };
   }
 
-  /** Both ends wrap around, as in EDK II. Whether every AMI interface does the same is not proven. */
+  /**
+   * Options go round at both ends (the option control of 230 images: P8Z77-V 2b023 and 2afae). Numbers stop, unless the image's own
+   * number control goes round, and a step that would pass a limit does nothing. The step is added as it is; 0 means no steps.
+   */
   step(key: string, direction: 1 | -1): SetOutcome {
     const entry = this.byKey.get(key);
     const row = entry ? undefined : this.dynamic.get(key);
@@ -923,21 +953,25 @@ export class Session implements SetupSession, ProfileHost {
       if (own) return this.setValue(key, own.next(Number(toRaw(this.read(q)) ?? 0n), direction));
       const limits = this.limits(q);
       const { min, max } = limits ?? this.widthLimits(q);
-      const step = limits && limits.step > 0n ? limits.step : 1n;
+      const step = limits ? limits.step : 1n;
       const now = toRaw(this.read(q)) ?? min;
-      const grid = min + ((now - min) / step) * step;
-      let next: bigint;
-      if (now < min || now > max) next = direction > 0 ? min : max;
-      else if (direction > 0) next = grid + step;
-      else next = grid === now ? now - step : grid;
-      if (next > max) next = min;
-      if (next < min) next = min + ((max - min) / step) * step;
+      const end = direction > 0 ? max : min;
+      if (step === 0n) return { ok: true };
+      if (now === end) return this.provider?.numberRules?.()?.wraps ? this.setValue(key, fromRaw(direction > 0 ? min : max)) : { ok: true };
+      const next = now + BigInt(direction) * step;
+      if (direction > 0 ? next > max : next < min) return { ok: true };
       return this.setValue(key, fromRaw(next));
+    }
+    const own = q ? this.textEntry(q) : null;
+    if (q && own) {
+      const place = this.stores.place(q);
+      const next = own.next(this.storedNumber(own, place, place.store.current), direction);
+      return this.set(key, own.text(next), next);
     }
     if (row?.range && typeof row.value === 'number') {
       const { min, max, step } = row.range;
       const next = Number(this.getValue(key)) + direction * (step || 1);
-      return this.setValue(key, next > max ? min : next < min ? max : next);
+      return next > max || next < min ? { ok: true } : this.setValue(key, next);
     }
     return { ok: false, reason: 'This item has no steps.' };
   }
@@ -1064,10 +1098,24 @@ export class Session implements SetupSession, ProfileHost {
       }
     });
     if (this.provider && (outer.reasons.length === 0 || this.mode === 'show-hidden')) rows = this.withDynamicRows(here, rows);
-    const view: PageView = { ref: here, title: this.titleOf(set, form), breadcrumb: this.pathOf(set, form), rows };
+    const raw = this.titleOf(set, form);
+    const title = this.filledTitle(set, form) ?? raw;
+    const breadcrumb = this.pathOf(set, form);
+    const view: PageView = { ref: here, title, breadcrumb: title === raw ? breadcrumb : breadcrumb.map((t) => (t === raw ? title : t)), rows };
     if (this.pages.size > 256) this.pages.clear();
     this.pages.set(key, { revision: this.revision, second, view });
     return view;
+  }
+
+  /** Drivers fill "%s" in a string, and a page and the link to it often share that string: then the link has the text for both. */
+  private filledTitle(set: SetContext, form: Form): string | null {
+    if (!this.provider || !/%\d*[dsS]/.test(set.text(form.titleId))) return null;
+    for (const from of set.forms.values()) for (const item of from.items) {
+      if (item.kind !== 'ref' || item.promptId !== form.titleId || this.target(set, item)?.formId !== form.formId) continue;
+      const row = this.row(set, item, { formSetId: set.formSet.id, formId: from.formId }, { reasons: [], uncertain: false }, false);
+      if (row && row.prompt.trim() !== '') return row.prompt;
+    }
+    return null;
   }
 
   private withDynamicRows(ref: FormRef, rows: PageRow[]): PageRow[] {
@@ -1114,6 +1162,7 @@ export class Session implements SetupSession, ProfileHost {
     if (bound) {
       if (bound.prompt !== undefined) row.prompt = bound.prompt;
       if (bound.valueText !== undefined) row.valueText = bound.valueText;
+      if (bound.optionTexts && row.options) row.options = row.options.filter((o) => bound.optionTexts!.get(o.value) !== null || o.value === row.value).map((o) => ({ ...o, text: bound.optionTexts!.get(o.value) ?? o.text }));
       row.valueOrigin = bound.origin;
       if (bound.hidden) {
         if (this.mode === 'as-shipped') return null;
@@ -1152,6 +1201,12 @@ export class Session implements SetupSession, ProfileHost {
     if (!holdsValue(q)) return;
     row.value = this.read(q);
     row.valueText = formatValue(q, row.value, this.optionText(set, q));
+    const own = this.textEntry(q);
+    if (own) {
+      const place = this.stores.place(q);
+      row.numeric = true;
+      row.valueText = own.colour(this.storedNumber(own, place, place.store.current)) + row.valueText;
+    }
     if (q.kind === 'oneOf' || q.kind === 'orderedList') row.options = this.legalOptions(set, q);
     if (this.isLanguage(set, q)) {
       row.changed = this.stores.differs(this.stores.place(q), 'current', 'saved');
@@ -1160,7 +1215,7 @@ export class Session implements SetupSession, ProfileHost {
     }
     if (q.kind === 'numeric') {
       const limits = this.limits(q) ?? { ...this.widthLimits(q), step: BigInt(q.range?.step || 1) };
-      row.range = { min: Number(limits.min), max: Number(limits.max), step: Number(limits.step) };
+      row.range = { min: Number(limits.min), max: Number(limits.max), step: Number(limits.step), ...this.provider?.numberRules?.() };
       const own = this.provider?.numberEntry?.(q.key);
       if (own) row.entry = own;
     }

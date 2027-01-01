@@ -1,9 +1,9 @@
-import type { KeyInput, NumberEntry, OptionValue } from '@aptio/contracts';
+import type { KeyInput, NumberEntry, NumberRules, OptionValue } from '@aptio/contracts';
 
 /** What a control did with a key. 'none' means: not for me. */
 export type InputResult = 'none' | 'changed' | 'commit' | 'cancel';
 
-export interface NumberFormat { min: number; max: number; step: number; radix: 'dec' | 'hex' | 'signed' }
+export interface NumberFormat { min: number; max: number; step: number; radix: 'dec' | 'hex' | 'signed'; grid?: NumberRules['grid'] }
 
 export function formatNumber(value: OptionValue, radix: NumberFormat['radix']): string {
   if (radix !== 'hex') return String(value);
@@ -40,6 +40,15 @@ export class NumericInput {
     if (k.ctrl || k.alt) return 'none';
     if (k.key === 'Enter') return 'commit';
     if (k.key === 'Escape') return 'cancel';
+    if (this.entry?.type) {
+      const removes = k.key === 'Backspace' || k.key === 'Delete';
+      const text = this.entry.type(this.fresh && !removes ? '' : this.text, k.key);
+      if (text === null) return 'none';
+      this.text = text;
+      this.fresh = false;
+      this.error = null;
+      return 'changed';
+    }
     if (k.key === 'Backspace') {
       this.text = this.fresh ? '' : this.text.slice(0, -1);
       this.fresh = false;
@@ -80,28 +89,31 @@ export class NumericInput {
 
   /** The typed number, or null when it is empty or outside the range or step. `error` says why. */
   value(): number | null {
-    if (this.entry) {
-      const v = this.entry.parse(this.text);
-      this.error = v === null ? 'empty' : null;
-      return v;
+    const n = this.#typed();
+    this.error = n === null ? 'empty' : null;
+    if (n === null || (this.entry && !this.entry.ranged)) return n;
+    const { min, max, step, grid } = this.format;
+    if (n < min || n > max) {
+      this.error = 'range';
+      return null;
     }
-    const { min, max, step, radix } = this.format;
-    const n = /^-?[0-9a-f]+$/i.test(this.text) ? Number.parseInt(this.text, radix === 'hex' ? 16 : 10) : NaN;
-    this.error = null;
-    if (Number.isNaN(n)) this.error = 'empty';
-    else if (n < min || n > max) this.error = 'range';
-    else if (step > 1 && (n - min) % step !== 0) this.error = 'step';
-    return this.error === null ? n : null;
+    // "from-zero" could fall below a minimum that is no multiple of the step; the minimum is used then.
+    const below = step <= 0 || !grid || grid === 'keep' ? n : n - (grid === 'from-zero' ? n % step : (n - min) % step);
+    return Math.max(min, below);
   }
 
-  /** The legal value closest to the typed one, for vendors that correct instead of refuse. */
+  /** An empty field means the lowest value (AMITSE: P8Z77-V 2de68, Z490 AORUS MASTER 1cc42). */
+  #typed(): number | null {
+    if (this.entry) return this.entry.parse(this.text);
+    if (this.text === '' || this.text === '-') return this.format.min;
+    const n = Number.parseInt(this.text, this.format.radix === 'hex' ? 16 : 10);
+    return Number.isNaN(n) ? null : n;
+  }
+
+  /** The nearest limit, for setups that correct instead of refuse. */
   clamped(): number {
-    if (this.entry) return this.entry.parse(this.text) ?? 0;
-    const { min, max, step, radix } = this.format;
-    const n = Number.parseInt(this.text, radix === 'hex' ? 16 : 10);
-    if (Number.isNaN(n)) return min;
-    const c = Math.max(min, Math.min(max, n));
-    return step > 1 ? min + Math.floor((c - min) / step) * step : c;
+    const { min, max } = this.format;
+    return Math.max(min, Math.min(max, this.#typed() ?? min));
   }
 }
 

@@ -63,7 +63,7 @@ sentences into them. Which memory line is which follows from the string numbers:
 ## Not done, or a guess
 
 - Look of the option, password and message windows (`asus-2011-dialog-look-not-read`): right pieces, guessed sizes.
-- An empty setting is shown as "Auto", as on the screenshots; see [bindings.md](bindings.md).
+- "TDC Limit" and "TDP Limit" show "Auto" when empty, by assumption. The other text fields follow the board's own table; see [bindings.md](bindings.md).
 - The measured voltages and timings that stand beside some names are missing.
 - ROG logo: stays on its first picture. The order of the pictures is known, their speed is not.
 - SPD page: the lines behind number 24 (tRRDL, tCCDL and others for EXPO) stay empty, and so does the second page (VDD, tRFC) that a hidden

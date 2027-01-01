@@ -28,7 +28,7 @@ const computed = (name: string, format?: string): RowRule['value'] => (format ? 
 const TEMPERATURES: [string, string, string][] = [
   ['cpu', '^(?:CPU(?: Package| Core| Socket)?(?: Temperature| Temp\\.?)?|CPUTIN temperature)$', 'cpu'],
   ['board', '^(?:(?:MB|M\\/B|Mother ?Board|System(?: 1)?)(?: Temperature| Temp\\.?)?|SYSTIN temperature|System temperature ?1)$', 'board'],
-  ['chipset', '^(?:(?:PCH|Chipset)(?: Temperature| Temp\\.?)?|PCH DTS Temp from PCH)$', 'chipset'],
+  ['chipset', '^(?:(?:PCH(?: CORE)?|Chipset)(?: [12])?(?: Temperature| Temp\\.?)?|PCH DTS Temp from PCH)$', 'chipset'],
   ['vrm', '^(?:VRM(?: MOS)?|MOS)(?: Temperature| Temp\\.?)?$', 'vrm'],
 ];
 /** Connectors for external sensors, and sensors that the virtual hardware does not have. */
@@ -40,10 +40,10 @@ const VOLTAGES: [string, string, string][] = [
   ['5v', '^\\+? ?5(?:\\.0+)?V(?: Voltage)?$', '5v'],
   ['3v3', '^(?:\\+? ?3\\.30?V(?: Voltage)?|VCC3V?|AVCC)$', '3v3'],
   ['vbat', '^VBAT$', 'vbat'],
-  ['vcore', '^(?:CPU ?V(?:CORE|core)(?: Voltage)?|(?:VRM )?CPU (?:P-)?Core(?: 0)? Voltage(?: \\(.*\\))?|CPU VCORE(?: Voltage)?|CPU Voltage|Vcore(?: Voltage)?|CPU HWM Voltage|P-core(?: Voltage)?|P\\/E Core Volt\\.)$', 'vcore'],
+  ['vcore', '^(?:CPU ?V(?:CORE|core)(?: Voltage)?|(?:VRM )?CPU (?:P-)?Core(?: [0-3])? Voltage(?: \\(.*\\))?|CPU VCORE(?: Voltage)?|CPU Voltage|Vcore(?: Voltage)?|CPU HWM Voltage|VDDCR CPU Voltage|P-core(?: Voltage)?|P\\/E Core Volt\\.)$', 'vcore'],
   ['vccsa', '^(?:CPU )?(?:VCC ?SA|System Agent)(?: Voltage)?$', 'vccsa'],
   ['vccio', '^(?:CPU )?VCC ?IO(?: Voltage)?$', 'vccio'],
-  ['vccin', '^(?:CPU (?:Input|VCCIN)|VCCIN|CPU VRIN(?: External)?|VRM Core Input)(?: Voltage)?$', 'vccin'],
+  ['vccin', '^(?:CPU (?:Input|VCCIN)|VCCIN|CPU VRIN(?: External)?|VRM Core Input)(?: Voltage)?(?:\\(VCCIN\\))?$', 'vccin'],
   ['cache', '^(?:CPU )?(?:Cache|Ring|Uncore)(?: Voltage)?$', 'cache'],
   ['dram', '^(?:DRAM|DIMM|Memory|DRAM VDD|Current DIMM VDD|DRAM Channel A\\/B|DRAM (?:AB|CH\\.?A)|DDR VDD)(?: Voltage)?$', 'dram'],
   ['dramvddq', '^(?:Current DIMM VDDQ|DRAM VDDQ|DDR VDDQ)(?: Voltage)?$', 'dramvddq'],
@@ -52,7 +52,7 @@ const VOLTAGES: [string, string, string][] = [
   ['pch082', '^PCH 0\\.82V$', 'pch'],
   ['pch', '^(?:PCH Core|PCH|Chipset Core|PCH 1\\.05V?|PCH 0\\.82V)(?: Voltage)$', 'pch'],
   ['soc', '^(?:CPU (?:NB\\/SOC|SOC|VCORE SOC|VDDSOC)|VDDCR[_ ]SOC|SOC)(?: Voltage)?$', 'soc'],
-  ['vddio', '^(?:CPU VDDIO(?: MEM)?|CPU VDDIO\\/MC|(?:Current )?APU VDDIO|Current VDD_MEM)(?: Voltage)?$', 'vddio'],
+  ['vddio', '^(?:CPU VDDIO(?: MEM)?|CPU VDDIO ?\\/ ?MC|(?:Current )?APU VDDIO|Current VDD_MEM)(?: Voltage)?$', 'vddio'],
   ['vddmisc', '^(?:VDD_?MISC|CPU VCORE MISC|MISC)(?: Voltage)?$', 'vddmisc'],
   ['vdd18', '^(?:CPU VDD18|CPU 1\\.8V|\\+1\\.8V)(?: Voltage)?$', 'vdd18'],
   ['pm1v0', '^PM VDD1V$', 'pm1v0'],
@@ -89,6 +89,9 @@ const GENERIC: RowRule[] = [
   rule('generic.bios.version', '^BIOS Version$', path('board.biosVersion')),
   rule('generic.bios.date', '^(?:BIOS (?:Build )?Date|Build Date|BIOS Release Date)$', computed('biosDate'), { formatFrom: 'firmware' }),
   rule('generic.bios.core', '^Core Version$', computed('identity:coreVersion')),
+  // Both stand in the same file. Without the word "Recovery", because that part can be older.
+  rule('generic.me.version', '^ME (?:FW |Firmware )?Version$', computed('identity:meVersion')),
+  rule('generic.agesa', '^AGESA Version$', computed('identity:agesaVersion')),
   // Gigabyte keeps its own version here ("F06" on the MB10-DS1). Not proven for other vendors.
   rule('gigabyte.bios.project', '^Project Version$', path('board.biosVersion'), { vendor: 'gigabyte', formatFrom: 'measured' }),
   rule('generic.bios.buildtime', '^Build Date and Time$', computed('biosDateTime'), SEEN),
@@ -184,7 +187,7 @@ const CLOCK: RowRule[] = [
 const ASUS: RowRule[] = [
   rule('asus.bios.version', '^BIOS Version$', path('board.biosVersion', '{v} x64'), { vendor: 'asus' }),
   ...measured('asus', { mhz: '{v:0} MHz', mts: '{v:0} MHz', volt: '{v:0.000} V', rpm: '{v} RPM', celsius: '' }, { vendor: 'asus', formatFrom: 'firmware' }),
-  rule('asus.target.cpu', '^(?:Target|Current) (?:CPU|Turbo Core\\d?)(?: (?:Turbo-Mode|Performance Core|@ AVX\\d*))? (?:Frequency|Speed) ?:', computed('cpuMHz', '{v:0}MHz'), { vendor: 'asus' }),
+  rule('asus.target.cpu', '^(?:Target|Current) (?:CPU|Turbo Core\\d?)(?: (?:Turbo-Mode|Performance Core|@ AVX[-\\d]*))? (?:Frequency|Speed) ?:', computed('cpuMHz', '{v:0}MHz'), { vendor: 'asus' }),
   rule('asus.target.dram', '^(?:Target DRAM|Current Memory) (?:Frequency|Speed) ?:', path('memory.speedMTs', '{v:0}MHz'), { vendor: 'asus' }),
   // Speeds that follow from the CPU or are the usual ones of the platform. The images have only "N/A" in their place.
   rule('asus.target.cache', '^Target (?:CPU )?Cache (?:Frequency|Speed) ?:', computed('cacheMHz', '{v:0}MHz'), { vendor: 'asus' }),
@@ -195,6 +198,21 @@ const ASUS: RowRule[] = [
   rule('asus.current.nb', '^Current NB Frequency ?:', computed('northbridgeMHz', '{v:0}MHz'), { vendor: 'asus' }),
   rule('asus.current.ht', '^Current HT Link Speed ?:', computed('htLinkMHz', '{v:0}MHz'), { vendor: 'asus' }),
   rule('asus.profile', '^Profile \\d status:$', computed('keep'), { vendor: 'asus' }),
+  rule('asus.temp.dimm', '^DIMM ([A-D]\\d?) Temperature$', computed('dimmTempCF:$1'), { vendor: 'asus' }),
+  // Headers and cables for which the virtual board has nothing plugged in. The setup writes "N/A" there.
+  rule('asus.sensor.absent', { prompt: '^(?:(?:Extension|OPT|High Amp|HAMP|Extra Flow|M\\.2|Power|PWR_FAN|W_FLOW|WATER_FLOW)(?: ?Fan)?(?: \\d)?(?: Fan)? Speed|Chassis Fan \\dP\\d Speed|(?:EXT_Sensor|OPT|SENSOR|Subzero Sense )\\d +Temperature|W(?:ATER)?_(?:IN|OUT) Temperature|DIMM\\.2 Ambient Temperature \\d|VGA\\d (?:Core|MEM|PLL) Voltage)$', formTitle: 'monitor' }, computed('text:N/A'), { vendor: 'asus' }),
+  rule('asus.fan.pch', { prompt: '^PCH Fan Speed$', formTitle: 'monitor' }, computed('text:2500 RPM'), { vendor: 'asus' }),
+  // Supplies without a value of their own in the virtual hardware: the usual one of the platform.
+  ...([
+    ['haswell.io', 'CPU (?:Analog|Digital) I\\/O', '1.008'], ['vdda25', 'VDDA2\\.5V', '2.504'], ['vttcpu', '(?:2nd )?VTT ?CPU', '1.056'],
+    ['pll', 'CPU PLL', '1.800'], ['dramcd', 'DRAM CD', '1.650'], ['pch11', 'PCH 1\\.1(?: Voltage|VG)', '1.104'], ['pch15', 'PCH 1\\.5', '1.504'],
+    ['standby', 'CPU Standby', '1.048'], ['dmi', 'DMI', '1.000'],
+  ] as const).map(([id, name, volt]) => rule(`asus.volt.${id}`, { prompt: `^${name}(?: Voltage)?$`, formTitle: 'monitor' }, computed(`text:${volt} V`), { vendor: 'asus' })),
+  rule('asus.power.long', '^Current Long Duration Package Power Limit$', computed('powerLimit:long'), { vendor: 'asus', formatFrom: 'firmware' }),
+  rule('asus.power.short', '^Current Short Duration Package Power Limit$', computed('powerLimit:short'), { vendor: 'asus', formatFrom: 'firmware' }),
+  rule('asus.power.time', '^Current Package Power Time Window$', computed('powerLimit:time'), { vendor: 'asus', formatFrom: 'firmware' }),
+  rule('asus.power.current', '^Current CPU (?:Core\\/Cache|Integrated VR) Current Limit$', computed('powerLimit:current'), { vendor: 'asus', formatFrom: 'firmware' }),
+  rule('asus.llc', '^Current CPU Load-line Calibration$', computed('text:LEVEL 3'), { vendor: 'asus', formatFrom: 'firmware' }),
   rule('asus.ln2', '^LN2 Mode$', computed('keep'), { vendor: 'asus' }),
 ];
 
@@ -206,6 +224,8 @@ const GIGABYTE: RowRule[] = [
   rule('gigabyte.skin.cpu.ghz', { prompt: '^CPU Frequency$', formTitle: '^Advanced (?:Frequency|CPU)' }, computed('cpuMHz', '{v/1000:0.00}GHz'), GIGABYTE_SKIN),
   rule('gigabyte.skin.memory.mhz', '^Memory Frequency\\(MHz\\)$', path('memory.speedMTs', '{v:0}MHz'), GIGABYTE_SKIN),
   rule('gigabyte.skin.memory.total', '^Total Memory(?: Size)?$', computed('totalMemoryMB', '{v}MB'), GIGABYTE_SKIN),
+  // The setup writes "YES" or "NO". The case of the virtual board stays closed.
+  rule('gigabyte.case', '^Case Open$', computed('text:NO'), { vendor: 'gigabyte', formatFrom: 'firmware' }),
   rule('gigabyte.skin.profile.ddr', '^Profile DDR Voltage$', path('voltages.dram', '{v:0.00}V'), GIGABYTE_SKIN),
   rule('gigabyte.skin.profile.vtt', '^Profile VTT Voltage$', path('voltages.vccio', '{v:0.00}V'), GIGABYTE_SKIN),
   ...measured('gigabyte.skin', { mhz: '{v:0.00}MHz', mts: '{v:0.00}MHz', volt: '{v:0.000}V', rpm: '{v} RPM', celsius: '{v:0.0}°C' }, GIGABYTE_SKIN),
@@ -232,13 +252,34 @@ const GIGABYTE: RowRule[] = [
   rule('gigabyte.memory.total', '^Total Memory$', computed('totalMemoryMB', '{v}MB'), { ...GIGABYTE_UI, formatFrom: 'firmware' }),
 ];
 
+const MSI_CODE: Scope = { vendor: 'msi', formatFrom: 'firmware' };
+
+const SPD_PAGE = '^(DIMM(?:[A-D][12]|\\d)) Memory SPD$';
+
 const MSI: RowRule[] = [
   ...measured('msi', { mhz: '{v:0}MHz', mts: '{v:0}MT/s', volt: '{v:0.000} V', rpm: '{v} RPM', celsius: '{v:0} °C' }, { vendor: 'msi', formatFrom: 'firmware' }),
-  rule('msi.cpu.frequency.spec', { prompt: '^CPU Frequency$', formTitle: '^CPU Specifications$' }, computed('cpuMHz', '{v/1000:0.00}GHz'), { vendor: 'msi' }),
+  // Formats and the table of CPUID bits behind the "YES" rows: code of the setup module, docs/bindings.md.
+  ...([
+    ['frequency', '^CPU Frequency$', computed('msiSpecClock')], ['stepping', '^CPU Stepping$', computed('cpuSteppingNumber', '{v}')],
+    ['ratio', '^CPU Ratio$', computed('cpuRatio')], ['unlocked', '^Unlocked CPU$', computed('cpuUnlocked')],
+    ['l1', '^Cache L1$', computed('msiSpecCache:1')], ['l2', '^Cache L2$', computed('msiSpecCache:2')], ['l3', '^Cache L3$', computed('msiSpecCache:3')],
+  ] as const).map(([id, prompt, value]) => rule(`msi.cpu.${id}.spec`, { prompt, formTitle: '^CPU Specifications$' }, value, MSI_CODE)),
+  rule('msi.cpu.vid', { prompt: '^(?:Current )?Core VID$', formTitle: '^CPU Specifications$' }, computed('msiSpecVid'), MSI_CODE),
+  rule('msi.cpu.name.spec', { prompt: '^N\\/A$', formTitle: '^CPU Specifications$' }, path('cpu.model'), MSI_CODE),
+  rule('msi.cpu.ratio.status', { prompt: '^Ratio Status$', formTitle: '^CPU Specifications$' }, computed('text:Unlocked'), MSI_CODE),
+  ...(['P', 'E'] as const).flatMap((k) => ([['l1', 'L1 Cache', '{v} KB'], ['l2', 'L2 Cache', '{v} KB'], ['cores', 'Number', '{v}']] as const)
+    .map(([what, prompt, format]) => rule(`msi.cpu.${k}.${what}`, `^${k}-Core ${prompt}$`, computed(`cpuCluster:${k.toLowerCase()}:${what}`, format), MSI_CODE))),
+  ...([
+    ['mmx', '^MMX'], ['sse', '^SSE Extensions$'], ['sse2', '^SSE2 '], ['sse3', '^SSE3 '], ['sse4', '^SSE4 '], ['pse', '^Page Size Extensions?'], ['pat', '^Page Attribute Table'],
+    ['c1e', '^C1E$'], ['nx', '^NX bit$'], ['tm2', '^TM2$'], ['vt', '^Intel\\(R\\) VT$'], ['x64', '^Intel\\(R\\) 64 Architecture$'], ['eist', '^Intel\\(R\\) EIST$'],
+    ['ht', '^Hyper-Threading(?: Technology)?$'], ['turbo', '^Intel Turbo Boost Technology$'], ['cpb', '^Core Performance Boost$'], ['3dnow', '^3D-NOW$'], ['svm', '^(?:SVM|Secure Virtual Machine)$'],
+  ] as const).map(([id, prompt]) => rule(`msi.cpu.feature.${id}`, { prompt, formTitle: '^CPU Technology Support$' }, computed(`cpuFeature:${id}`), MSI_CODE)),
   // Click BIOS 4, as in screenshots of a Z87-G45 Gaming: "35 x 100.00 MHz", "1600 MHz".
   rule('msi.old.cpu.current', '^Current CPU Frequency$', computed('ratioClock'), { vendor: 'msi', family: '^msi-gse', formatFrom: 'measured' }),
   rule('msi.old.dram.current', '^Current DRAM Frequency$', path('memory.speedMTs', '{v:0} MHz'), { vendor: 'msi', family: '^msi-gse', formatFrom: 'measured' }),
   rule('msi.old.ring', '^(?:Current|Adjusted) Ring Frequency$', computed('cpuBaseMHz', '{v:0} MHz'), { vendor: 'msi', family: '^msi-gse', formatFrom: 'measured' }),
+  rule('msi.ring', '^Adjusted Ring Frequency$', computed('cacheMHz', '{v:0}MHz'), MSI_CODE),
+  rule('msi.gt', '^Adjusted GT Frequency$', computed('igpuMHz', '{v:0}MHz'), MSI_CODE),
   rule('msi.old.vcore', '^Current CPU Core Voltage$', path('voltages.vcore', '{v:0.000} V'), { vendor: 'msi' }),
   rule('msi.old.vdram', '^Current DRAM Voltage$', path('voltages.dram', '{v:0.000} V'), { vendor: 'msi' }),
   rule('msi.cpu.id', '^CPUID\\/MicroCode$', computed('cpuidMicrocode'), { vendor: 'msi' }),
@@ -249,9 +290,11 @@ const MSI: RowRule[] = [
   rule('msi.fan.slot', '^Fan(\\d) Speed$', computed('keep'), { vendor: 'msi' }),
   rule('msi.sata', '^SATA(?:_?A)?_?(\\d)$', computed('sataFull:SATA_$1'), { vendor: 'msi' }),
   rule('msi.m2', '^M2_(\\d)$', computed('m2:$1'), { vendor: 'msi' }),
-  ...([['part', '^Part Number$', 'part'], ['maker', '^Manufacture$', 'manufacturer'], ['type', '^Memory Type$', 'type'], ['bandwidth', '^Max Bandwidth$', 'bandwidth'], ['size', '^SDRAM Size$', 'sizeMB'],
-    ['cl', '^DRAM tCL$', 'cl'], ['rcd', '^DRAM tRCD$', 'rcd'], ['rp', '^DRAM tRP$', 'rp'], ['ras', '^DRAM tRAS$', 'ras']] as const).map(([id, prompt, field]) =>
-    rule(`msi.spd.${id}`, { prompt, formTitle: '^DIMM([A-D][12]) Memory SPD$' }, computed(`slot:${field}:$1`, field === 'sizeMB' ? '{v} MB' : undefined), { vendor: 'msi' })),
+  ...([['part', '^Part Number$', 'part'], ['maker', '^Manufacture$', 'manufacturer'], ['type', '^Memory Type$', 'type'], ['size', '^SDRAM Size$', 'sizeMB']] as const).map(([id, prompt, field]) =>
+    rule(`msi.spd.${id}`, { prompt, formTitle: SPD_PAGE }, computed(`slot:${field}:$1`, field === 'sizeMB' ? '{v} MB' : undefined), { vendor: 'msi' })),
+  rule('msi.spd.bandwidth', { prompt: '^Max Bandwidth$', formTitle: SPD_PAGE }, computed('spd:bandwidth:$1'), MSI_CODE),
+  rule('msi.spd.cycle', { prompt: '^SDRAM Cycle Time$', formTitle: SPD_PAGE }, computed('spd:tCK:$1'), MSI_CODE),
+  rule('msi.spd.timing', { prompt: '^DRAM (t\\w+)$', formTitle: SPD_PAGE }, computed('spd:$1:$2'), MSI_CODE),
 ];
 
 const ASROCK: RowRule[] = [

@@ -25,13 +25,13 @@ export function valueText(row: PageRow): string {
  */
 const isSensor = (row: PageRow): boolean => row.kind === 'text' ? row.selectable && row.valueText !== ''
   : row.kind === 'oneOf' && row.options !== undefined && (['Monitor', 'Ignore'].every((t) => row.options!.some((o) => o.text === t))
-    || (row.valueOrigin.tag === 'simulated' && row.valueOrigin.rule !== 'asus-docp-profile' && !row.options.some((o) => o.text === row.valueText)));
+    || (row.valueOrigin.tag === 'simulated' && row.valueOrigin.rule !== 'asus-memory-profile' && !row.options.some((o) => o.text === row.valueText)));
 
 /** Submenus that are filled in at start-up and have no name yet do not appear (hwj-63). */
 export const isBlank = (row: PageRow): boolean => row.kind === 'ref' && row.prompt.trim() === '';
 
 /** `boxed` gives colours to a field whose style stores none. */
-export interface ControlLook { text: string; state: WidgetState; caret: boolean; plain?: boolean; boxed?: { border: number; fill: number }; arrowRight?: number }
+export interface ControlLook { text: string; state: WidgetState; caret: boolean; plain?: boolean; boxed?: { border: number; fill: number }; arrowRight?: number; colour?: number | null }
 
 /** Makes the widgets of menu rows from the row styles of the image. */
 export class RowBuilder {
@@ -82,7 +82,7 @@ export class RowBuilder {
       return make('flow', s.row(arrow.length > 0 ? ROW.submenu : ROW.question), { state, children: [...arrow, label(ROW.submenuLabel)] });
     }
     const text = look.text ?? valueText(row);
-    const shown: ControlLook = { text, state: look.state ?? part, caret: look.caret ?? false };
+    const shown: ControlLook = { text, state: look.state ?? part, caret: look.caret ?? false, ...(look.text === undefined && row.numeric ? { colour: colourCode(row.valueText).colour } : {}) };
     return make('flow', s.row(ROW.question), { state, children: [label(ROW.label), this.#control(row, shown, control)] });
   }
 
@@ -137,7 +137,7 @@ export class RowBuilder {
     }
     const x = r.x + s.px(P.contentX) + s.px(P.innerPad);
     const base = r.y + (top ?? Math.floor((r.height - layout.lineStep(size)) / 2)) + rules.ascent(size);
-    const colour = s.state(P.colour, state) ?? 0xffffffff;
+    const colour = look.colour ?? s.state(P.colour, state) ?? 0xffffffff;
     p.clip({ x: inner.x, y: inner.y, width: Math.max(0, right - inner.x), height: inner.height }, () => {
       const w = p.text(font, look.text, x, base, colour);
       if (look.caret) p.rect({ x: x + w + 1, y: base - rules.ascent(size), width: 1, height: layout.lineStep(size) - 2 }, colour);

@@ -87,8 +87,12 @@ export const MEASURED = {
   clock: { dateSize: 0.75, timeSize: 2, timeX: 70, dateY: 5, dayY: 19, timeY: -2, tall: { date: 16, time: 39, dateY: 8, dayY: 27, timeY: 6 } },
 } as const;
 
-/** Colour codes inside texts, "\x1b[;44;m": 44 and 33 are yellow (hwj-12, AI OC Guide text), 45 is normal. */
-export const TEXT_COLOURS: Record<number, number> = { 33: 0xffffff00, 44: 0xffffff00 };
+/**
+ * Colour codes inside texts, "\x1b[;44;m": 30 to 45 in this order. The drawing code looks the number up in a table of 16 codes and takes
+ * the colour at the same place of a second one (Maximus XII Apex 77a69, tables 161d30 and 161d60). The same on all 40 images from Z97 to Z890.
+ */
+const CODES = [0xff000000, 0xffff0037, 0xff178918, 0xfffff100, 0xff5bebe5, 0xfff421cc, 0xff08e0e0, 0xff9e9e9e, 0xff101010, 0xff1010ff, 0xff10ff10, 0xff10ffff, 0xffff1010, 0xffff10f0, 0xffffff10, 0xffffffff];
+export const TEXT_COLOURS: Record<number, number> = Object.fromEntries(CODES.map((c, i) => [30 + i, c]));
 
 /** The setup code paints these lines yellow (hwj-13, kg-01). The image stores them as plain grey headings. */
 export const YELLOW_LINES = /^Target (CPU|DRAM|FCLK|Cache|iGPU|DMI)\b.*:/;

@@ -1,7 +1,7 @@
 import { DEFAULT_LIMITS, EMPTY_RESOURCES, FirmwareError } from '@aptio/contracts';
 import type {
   AnalysisResult, AnalysisStage, DetectResult, FirmwareIdentity, FirmwareImage, FirmwareModel, FirmwareModule, InterfaceInfo,
-  InterfaceResources, Limits, Sourced, UnpackEngine, UnpackResult, Warning, WorkerRequest, WorkerResponse,
+  InterfaceResources, Limits, Sourced, StringTable, UnpackEngine, UnpackResult, Warning, WorkerRequest, WorkerResponse,
 } from '@aptio/contracts';
 import { extractResources as readResources } from '@aptio/interface-assets';
 import { toFirmwareModules } from '@aptio/parser-wasm';
@@ -131,6 +131,9 @@ export async function analyse(input: AnalyseInput, deps: AnalyseDeps | UnpackEng
   onProgress('resources');
   const resources = step('resources', 'Reading the pictures and fonts', () => extractResources(image, info), { ...EMPTY_RESOURCES });
 
+  const memoryType = step('identify', 'The memory type', () => memoryTypeOf(forms.stringTables), null);
+  if (memoryType) identity.memoryType = memoryType;
+
   const driverLines = info.vendor === 'asus' || info.vendor === 'msi' ? step('resources', 'Reading the lines of the setup driver', () => findDriverLines(image.modules), []) : [];
 
   const formSets = ami?.formSets ?? forms.formSets;
@@ -214,6 +217,19 @@ function unpackRejection(err: unknown): DetectResult {
 
 function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+/** ASRock lists "DDR4-3200" and so on for the kind of memory the board has. Images for both kinds of board list both. */
+function memoryTypeOf(tables: readonly StringTable[]): FirmwareIdentity['memoryType'] | null {
+  const found = new Map<'DDR3' | 'DDR4' | 'DDR5', number>();
+  for (const table of tables) {
+    for (const text of Object.values(table.languages['en-US'] ?? {})) {
+      const kind = /^(DDR[345])-\d{3,5}$/.exec(text.trim())?.[1] as 'DDR3' | 'DDR4' | 'DDR5' | undefined;
+      if (kind) found.set(kind, (found.get(kind) ?? 0) + 1);
+    }
+  }
+  const [only, ...others] = found;
+  return only && others.length === 0 && only[1] >= 10 ? { value: only[0], confidence: 'high', origin: { tag: 'extracted' }, source: 'Memory speeds on offer' } : null;
 }
 
 function emptyIdentity(): FirmwareIdentity {

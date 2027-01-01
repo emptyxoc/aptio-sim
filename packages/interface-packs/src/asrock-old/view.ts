@@ -319,8 +319,7 @@ export class AsrockOldView implements PackView {
       this.#write(p, shown, at.x, at.y, focused ? COLOUR.focusText : row.grayed ? COLOUR.grayed : box ? COLOUR.black : COLOUR.white, r.width - 8);
       if (entry !== null) p.rect({ x: at.x + width, y: at.y + 2, width: 1, height: LIST.line - 4 }, COLOUR.white);
     } else this.#centre(p, shown, r, row.grayed ? COLOUR.grayed : focused ? COLOUR.focusText : 0xffc8c8c8);
-    const zero = row.kind === 'numeric' && value === 'Auto';
-    p.region({ id: `value:${row.key}`, role: 'value', rect: r, label: shown, rowKey: row.key, origin: zero ? INFERRED.auto : row.valueOrigin }, {
+    p.region({ id: `value:${row.key}`, role: 'value', rect: r, label: shown, rowKey: row.key, origin: row.valueOrigin }, {
       click: (b) => { if (b === 0 && row.selectable) { c.focus(c.rows.indexOf(row)); c.activate(row); } else this.#right(b); }, cursor: 'pointer',
     });
     if (row.kind === 'date' || row.kind === 'time') p.mask(r);
@@ -334,8 +333,6 @@ export class AsrockOldView implements PackView {
       return row.kind === 'date' ? `${two(parts[1])}/${two(parts[2])}/${String(parts[0]).padStart(4, '0')}` : `${two(parts[0])}:${two(parts[1])}:${two(parts[2])}`;
     }
     if (row.kind === 'checkbox' && typeof v === 'boolean') return v ? this.#strings.enabled : this.#strings.disabled;
-    // The manuals show "Auto" where the number stored is 0.
-    if (row.kind === 'numeric' && v === 0) return 'Auto';
     if (row.kind === 'numeric' && row.valueText === '' && typeof v === 'number') return formatNumber(v, row.question?.radix ?? 'dec');
     if (row.kind === 'orderedList' && Array.isArray(v)) return v.map((x) => row.options?.find((o) => o.value === x)?.text ?? String(x)).join(', ');
     return plainText(row.valueText).replaceAll('\n', ' ');

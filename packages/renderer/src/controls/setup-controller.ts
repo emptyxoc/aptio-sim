@@ -41,6 +41,8 @@ export interface SetupTexts {
   userTitle: string; userText: string;
   saveUserTitle: string; saveUserText: string;
   invalidTitle: string; invalidText: string;
+  /** After a number was set to the nearest limit. */
+  adjustedText: string;
   warningTitle: string;
   helpTitle: string; helpText: string;
 }
@@ -57,7 +59,7 @@ export const DEFAULT_TEXTS: SetupTexts = {
   failsafeTitle: 'Load Failsafe Defaults', failsafeText: 'Load Failsafe Defaults?',
   userTitle: 'Restore User Defaults', userText: 'Restore User Defaults?',
   saveUserTitle: 'Save Values as User Defaults', saveUserText: 'Save configuration?',
-  invalidTitle: 'Invalid Range', invalidText: 'The value is not allowed.',
+  invalidTitle: 'WARNING', invalidText: 'Invalid Input Range', adjustedText: 'Invalid input, auto adjusted!',
   warningTitle: 'Warning',
   helpTitle: 'General Help', helpText: '',
 };
@@ -76,8 +78,6 @@ export interface SetupControllerOptions {
   tabFilter?: (tabs: TabInfo[]) => TabInfo[];
   /** Tabs can be changed from inside a submenu. Default false. */
   tabsInSubmenu?: boolean;
-  /** Out-of-range numbers: keep the old value and say so ('refuse'), or use the closest legal one. */
-  outOfRange?: 'refuse' | 'clamp';
   /** Digits typed on a number row start editing. Default true. */
   typeToEdit?: boolean;
   focusButton?: 'yes' | 'no';
@@ -340,6 +340,7 @@ export class SetupController {
     if (r === 'commit') this.commit();
     else if (r === 'cancel') this.cancel();
     else if (r === 'none' && o.kind === 'number' && (k.key === '+' || k.key === '-')) {
+      if (o.input.entry?.type) this.commit();
       this.overlay = null;
       this.step(o.row, k.key === '+' ? 1 : -1);
     } else if (r === 'none' && o.kind === 'number') {
@@ -402,7 +403,8 @@ export class SetupController {
       case 'string':
         this.overlay = {
           kind: 'text', row, error: null,
-          input: new TextInput({ value: typeof row.value === 'string' ? row.value : '', minLength: row.question?.minLength ?? 0, maxLength: Math.min(255, row.question?.maxLength || 40) }),
+          // "Auto" stands for no number, so typed digits take its place.
+          input: new TextInput({ value: typeof row.value === 'string' && !(row.numeric && row.value === 'Auto') ? row.value : '', minLength: row.question?.minLength ?? 0, maxLength: Math.min(255, row.question?.maxLength || 40) }),
         };
         break;
       case 'password':
@@ -425,7 +427,7 @@ export class SetupController {
   step(row: PageRow, direction: 1 | -1): void {
     if (!this.canEdit(row)) return;
     if (this.dateTime && row.key === this.focused?.key) this.#set(row.key, this.dateTime.step(direction));
-    else if (row.kind === 'oneOf' || row.kind === 'numeric' || row.kind === 'checkbox') {
+    else if (row.kind === 'oneOf' || row.kind === 'numeric' || row.kind === 'checkbox' || (row.kind === 'string' && row.numeric)) {
       const r = this.session.step(row.key, direction);
       if (!r.ok) this.refuse(r.reason);
       else if (r.warning) this.warn(r.warning);
@@ -445,10 +447,13 @@ export class SetupController {
         break;
       }
       case 'number': {
-        const v = o.input.value() ?? (this.options.outOfRange === 'clamp' ? o.input.clamped() : null);
+        const v = o.input.value();
         this.overlay = null;
-        if (v === null) this.refuse(this.texts.invalidText);
-        else this.#set(o.row.key, v);
+        if (v !== null) this.#set(o.row.key, v);
+        else if (o.input.error === 'range' && o.row.range?.outside === 'nearest') {
+          this.#set(o.row.key, o.input.clamped());
+          if (!this.overlay) this.message({ title: '', text: this.texts.adjustedText, buttons: [{ id: 'ok', label: this.texts.ok }] });
+        } else if (!o.input.entry?.type) this.refuse(this.texts.invalidText);
         break;
       }
       case 'text':

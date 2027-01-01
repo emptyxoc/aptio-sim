@@ -35,7 +35,6 @@ export const COLOUR = {
 
 export const INFERRED = {
   dialog: { tag: 'inferred', rule: 'asrock-dialog-look-not-read' },
-  auto: { tag: 'inferred', rule: 'asrock-zero-is-auto' },
   scroll: { tag: 'inferred', rule: 'asrock-old-scroll-bar-measured' },
 } as const satisfies Record<string, Origin>;
 

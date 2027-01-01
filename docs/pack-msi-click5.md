@@ -48,7 +48,6 @@ A board of these families without the known tables is shown as text.
 - `gse-window-look`: windows and scroll bar of the icon tab design. Colour 3 of the table as window background is a guess.
   The bar of the chosen row uses the attribute "F on 1" from the image, but how far it reaches is not proven.
 - Value column of the icon tab design: one cell past the middle, as on AMI's own text screen.
-- `click5-zero-is-auto`: 0 under Overclocking is shown as "Auto".
 - `fixed-boot-order-from-hidden-rows` (bindings, `boot.ts`): the Z87 file hides "Boot Option #1" to "#13" for every boot mode,
   under a visible heading. Real screens show the rows, so they are shown with the names and order of the file. The rows for
   "UEFI" mode alone are not chosen when the mode changes.

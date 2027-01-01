@@ -135,7 +135,7 @@ export class QFanWindow extends BoardWindow {
     const points = (list: CurvePoint[]): [string, QuestionValue][] => list.flatMap((c, i) => this.#pointValues(fan, i, c));
     if (values[to] !== undefined) {
       const reset = to === 'manual' && this.#profile(fan) === 'full' && values.full === undefined;
-      this.#write([[fan.profile!.row.key, values[to]!], ...(reset ? points(profileCurve('standard', this.#base(fan))) : [])]);
+      this.#write([[fan.profile!.row.key, values[to]!], ...(reset ? points(profileCurve('standard', this.#base(fan), fan.curves)) : [])]);
     } else if (to === 'full' && values.manual !== undefined) {
       this.#write([[fan.profile!.row.key, values.manual], ...points(this.#stored(fan).map((p) => ({ t: p.t, duty: 100 })))]);
     }
@@ -254,7 +254,7 @@ export class QFanWindow extends BoardWindow {
     const areaStyle = sheets.templates.map((t) => t.get(HANDLE_AREA)).find((s) => s) ?? null;
     const area = areaStyle && all.find((w) => w.kind === 'panel' && w.children.length === 0 && w.style.px(P.width) === areaStyle.px(P.width) && w.style.px(P.height) === areaStyle.px(P.height));
     if (area && fan && profile) {
-      area.paint = (q, r) => this.#curve(q, this.#plot(r, areaStyle), profile === 'manual' ? this.#stored(fan) : profileCurve(profile, this.#base(fan)));
+      area.paint = (q, r) => this.#curve(q, this.#plot(r, areaStyle), profile === 'manual' ? this.#stored(fan) : profileCurve(profile, this.#base(fan), fan.curves), fan.curves?.origin ?? CURVE_ORIGIN);
       if (manual) add(3, area, (r) => this.#points(p, fan, this.#plot(r, areaStyle)));
     }
 
@@ -428,7 +428,7 @@ export class QFanWindow extends BoardWindow {
   #cell(p: Painter, w: Widget, what: 't' | 'duty', i: number, fan: BoardFan | null, profile: FanProfile | null, add: Add): void {
     const id = `cell:${what}:${i}`;
     const usable = fan !== null && profile === 'manual' && i < fan.points.length;
-    const list = !fan || !profile ? [] : profile === 'manual' ? this.#stored(fan) : profileCurve(profile, this.#base(fan));
+    const list = !fan || !profile ? [] : profile === 'manual' ? this.#stored(fan) : profileCurve(profile, this.#base(fan), fan.curves);
     const state = this.#state(p, id, !usable);
     const text = this.#typing?.id === id ? this.#typing.text : list[i] === undefined ? '' : String(list[i]![what]);
     const s = w.style;
@@ -536,14 +536,14 @@ export class QFanWindow extends BoardWindow {
     return { x: r.x + x, y: r.y + y, width: r.width - 2 * x, height: r.height - 2 * y };
   }
 
-  #curve(p: Painter, r: Rect, points: CurvePoint[]): void {
+  #curve(p: Painter, r: Rect, points: CurvePoint[], origin: Origin): void {
     const first = points[0];
     const last = points.at(-1);
     if (!first || !last) return;
     const at = (t: number, duty: number): { x: number; y: number } => ({ x: r.x + (t / 100) * r.width, y: r.y + r.height - (duty / 100) * r.height });
     const colour = this.#kit.size.height > 768 || points.length > 4 ? MEASURED.curve.new : MEASURED.curve.old;
     p.polyline([at(0, 0), at(0, first.duty), ...points.map((c) => at(c.t, c.duty)), at(100, last.duty)], colour, 2);
-    p.region({ id: 'curve', role: 'picture', rect: r, label: points.map((c) => `${c.t} °C ${c.duty} %`).join(', '), origin: CURVE_ORIGIN });
+    p.region({ id: 'curve', role: 'picture', rect: r, label: points.map((c) => `${c.t} °C ${c.duty} %`).join(', '), origin });
   }
 
   #points(p: Painter, fan: BoardFan, r: Rect): void {

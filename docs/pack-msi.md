@@ -40,3 +40,30 @@ Parts: `packages/interface-assets/src/msi` (reader), `packages/interface-packs/s
 ## Not drawn
 
 The sliding motion itself; the EZ Mode lists (EZ Config, EZ On/Off, Storage, Fan Profile) and its Game Boost, AI Boost and Memory switches, which show the stored text and not the setting; the MSI Performance Preset, Secure Erase+ and Smart Button windows; the languages of "BIOS Log"; sizes 1280x720 and 1024x768. Buttons for these say so.
+
+## How numbers are written
+
+AMITSE decides per question, with tables of offsets in "Setup" (`msi/number-text.ts` in interface-assets, `msi-numbers.ts` and `msi-typing.ts` in bindings). Found in all 37 MSI images from Z87 and A320 on; older ones have none. The rules below were read from the code of the boards. AM4 images of 32 MB hold two setups, each with its own tables.
+
+AMD boards
+- A record has the offset, flags and the steps above and below the default. Flags: bits 0-3 decimals, 4-7 digits, bit 8 "Auto" for the default, bits 12 and 13 round up or down to the steps, bit 15 fills missing digits ("36" is a ratio of 36.00), bits 16-22 the unit (V, A, MHz, W, T, ns, mA). Examples: "1.350 V", "16 T".
+- Further tables hold the limits, lists of allowed values (tCWL, CPU Ratio) and, on AM5, larger steps for high memory voltages.
+- Enter: a number below the lowest or above the highest value becomes that value. With a list, the next higher value of the list is taken.
+- + and -: below the lowest value comes the default, above the highest nothing. There is no turn from one end to the other.
+
+Intel boards
+- Voltages are in millivolts ("1.350"), or in tenths of them when the maximum is 10000 or more. There is no unit. Clocks and some fan voltages are in hundredths ("100.00"). Whole numbers of a third table show "Auto" for the default.
+- Enter: voltages and whole numbers are rounded down to the steps. Too low gives "Auto". Too high keeps the old value, except for the few questions that the code names, such as the CPU ratio on Z87 and Z97. Clocks go to the nearest limit.
+- Termination and some timing questions take the values of one list only. The code builds these lists for each generation; they are in `number-text.ts`.
+
+Boards of 2012 and 2013
+- FM2: a shorter form of the AMD tables with the same rules.
+- Z77 MPower: memory timings show "Auto" for 0 and 2999. Each has its own lowest value; typing that or less gives "Auto", and + goes from "Auto" to the value after it. Six voltages in 1/10000 V and "Adjust CPU Ratio" show "Auto" for their default.
+- Z77A-G45, 970 and 990FX: no number reads "Auto"; 0 is written as 0.
+
+All other decimal numbers are written as they are. A typed number outside the form's range leaves the old value without a message.
+
+Not simulated
+- Limits that a board changes at run time from processor data are taken from the file.
+- Z170 and Z270 boards lock some ratios for processors without an unlocked multiplier.
+- For a few ratio questions of Z790 the value 0 reads "Auto" even when it is not the default.

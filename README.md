@@ -29,15 +29,15 @@ Boards with **AMI Aptio IV or V**, roughly from the DDR3 era to today, and some 
 
 | Manufacturer | Files | Intel chipsets | AMD chipsets |
 |---|---|---|---|
-| ASUS | 69 | X48, X58, P67, Z68, H61, B75, Z77, X79, H81, B85, Q87, Z87, Z97, X99, H110, B150, Z170, B250, Z270, X299, Z370, Z390, H410, Z490, B560, B660, Z690, B760, Z790, Z890, C612 | 760G, 970, 990X, 990FX, A75, A85X, A88X, AM1, A320, X370, B450, X470, B550, X570, A620, X670E, B850, X870E, X399, WRX80 |
-| Gigabyte | 56 | Z68, H61, Z77, X79, H81, B85, H87, Q87, Z87, Z97, X99, H110, Z170, B250, H310, B360, H370, Z370, Z390, H410, Z490, H510, B560, Z790, Z890 | 970, 990X, 990FX, A55, A88X, A320, B350, B550, X670E, B850, X870, X399, TRX50 |
-| MSI | 49 | B75, Z77, H81, B85, Z87, Z97, X99, H110, B150, H170, Z170, B250, Z270, Z370, B460, Z490, Z690, Z790, Z890 | 970, 990FX, A88X, AM1, B350, X370, B450, B550, X570, B650, X870 |
-| ASRock | 44 | Z68, B75, X79, H81, B85, Z87, Z97, X99, H110, Z170, B250, Z270, X299, B360, B460, Z490, B560, B660, Z790, Z890, W790, C612 | 970, 990FX, A75, A88X, A320, X470, A520, A620, B650, B650E, X870E, X399, TRX40, EPYC (SP3) |
+| ASUS | 71 | X48, X58, P67, Z68, H61, B75, Z77, X79, H81, B85, Q87, Z87, Z97, X99, H110, B150, Z170, B250, Z270, X299, Z370, Z390, H410, Z490, B560, Z590, B660, Z690, B760, Z790, Z890, C612 | 760G, 970, 990X, 990FX, A75, A85X, A88X, AM1, A320, X370, B450, X470, B550, X570, A620, X670E, B850, X870E, X399, WRX80 |
+| Gigabyte | 60 | Z68, H61, Z77, X79, H81, B85, H87, Q87, Z87, H97, Z97, X99, H110, Z170, B250, Z270, H310, B360, H370, Z370, Z390, H410, Z490, H510, B560, Z590, Z790, Z890 | 970, 990X, 990FX, A55, A88X, A320, B350, B550, X670E, B850, X870, X399, TRX50 |
+| MSI | 70 | B75, Z77, H81, B85, Z87, Z97, X99, H110, B150, H170, Z170, B250, Z270, Z370, B460, Z490, B560, Z590, Z690, B760, Z790, Z890 | 970, 990FX, A88X, AM1, B350, X370, B450, B550, X570, B650, X670E, X870 |
+| ASRock | 48 | Z68, B75, X79, H81, B85, Z87, Z97, X99, H110, Z170, B250, Z270, X299, B360, B460, Z490, B560, Z590, H610, B660, Z790, Z890, W790, C612 | 970, 990FX, A75, A88X, A320, X470, A520, X570, A620, B650, B650E, B850, X870E, X399, TRX40, EPYC (SP3) |
 | EVGA | 2 | X299, Z590 | |
 | ECS | 1 | Z77 | |
 
 A few boards with a soldered Atom, Celeron or AMD E-series processor are among them too.
-The **[full list with each board and BIOS version](docs/tested-boards.md)** has 222 files.
+The **[full list with each board and BIOS version](docs/tested-boards.md)** has 252 files.
 
 "Tested" means that the file opens and all pages its main menus reach are drawn. It does not mean that every board looks
 exactly right or that full functionality is guaranteed. Some example boards that were tested more in-depth:

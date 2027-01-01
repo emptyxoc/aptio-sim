@@ -4,6 +4,7 @@ import { ByteReader, DEFAULT_ASSET_LIMITS, emptyResources, packIdFor, sniffPictu
 import type { AssetLimits } from '../common/index.ts';
 import { readWidgetLayouts } from '../common/widget-tables/index.ts';
 import { readGse } from './gse.ts';
+import { readNumberText } from './number-text.ts';
 import { readBootIcons, readClick2, readClick5, readDriverIcons } from './click5.ts';
 
 export { GSE_COLOURS, GSE_LAYOUT } from './gse.ts';
@@ -68,6 +69,8 @@ export function extractMsi(modules: FirmwareModule[], limits: AssetLimits = DEFA
   }
   // The board's product series is a number in its setup data; the image holds pictures only for that one.
   const series = [...packsOf].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const setup = modules.find((m) => m.guid === AMITSE_GUID);
+  if (setup) guard(setup, () => { out.geometry.push(...readNumberText(modules)); });
   if (series === undefined) {
     const tse = modules.find((m) => m.guid === AMITSE_GUID);
     if (tse) guard(tse, () => {

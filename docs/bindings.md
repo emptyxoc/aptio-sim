@@ -38,7 +38,8 @@ Run-time rows on all pages that visible links reach, as shipped, with the preset
 
 "Filled" says that a value is shown, not that its format is proven. Only the MB10-DS1 was compared with pictures: 412 of 422 rows of its manual align. Missing: iSCSI, 4 PXE rows that need Network Stack on, 5 Secure Boot key counts.
 
-Among the unbound rows are versions of real firmware parts (ME, EC, AGESA, USB module). A guess for them would be wrong.
+Among the unbound rows are versions of real firmware parts (EC, USB module). A guess for them would be wrong. The versions of the Management
+Engine and of AGESA are read from the file.
 
 ## Texts that must not be printed
 
@@ -57,18 +58,45 @@ The same search works on other boards, at a different offset on almost every one
 
 - Row checked and shown, among others: X870 Tachyon and Elite, Z890 Tachyon, Z790 and Z490 Elite, Maximus XI Gene, and Intel boards of MSI.
 - AMD boards of MSI also need the processor kind, see [MSI boards for AMD processors](#msi-boards-for-amd-processors).
-- Maximus XII Apex and Z890 Apex need no switch, their row is never hidden.
+- ASUS boards for Intel processors: one byte of `OCMR` variables hides the options "XMP I" and "XMP II", or chooses between a copy of "Ai Overclock Tuner" with XMP and one without. `asus-profiles.ts` finds it; it has one bit for each profile (read from the driver of the Z890 Apex). "XMP Tweaked", "AEMP" and "ROG Certified" have bytes of their own whose writer is not proven; they stay hidden.
+- MSI's 7 series, and ASRock up to the 200 series and on AM4, hold the setting twice, for one profile and for two. `profile-copies.ts` reads from the conditions which copy belongs to which count.
+
+The names of the profiles come from the modules: "Profile #1" becomes "DDR5-8000 38-48-48-128-1.45V-1.45V" on ASUS boards, after the template in the driver (`model.driverLines`). ASRock's lists hold templates such as "EXPO-%d %d-%d-%d-%d %d.%dV"; they are filled, and entries without a profile are left out (inferred).
 
 ## Bytes that drivers set
 
 | Variable | Value |
 |---|---|
 | `AmiAmdSbSuppressIfSetupData`+0 | Processor type. AM5: 2 `cpu-rpl`, 3 `cpu-phx`, 4 `cpu-stxkrk`; follows `session.variantId`, else the CPUID. AM4 (inferred, the rows of all images that use it agree): 0 Bristol Ridge, 1 Zen and Zen+, 2 to 4 their models with graphics (the split is a guess), 8 Zen 2 and 3, 9 Renoir and Cezanne |
+| `SetupCpuFeatures`, `NBPlatformData`, `SetupVolatileData`, `OcInfoPassToSetup`, `CACHE` (Intel) | what a driver finds out about the processor, see below |
+| `DRAM` (ASRock, AM4), the byte behind "SoC/Uncore OC Mode" | processor type, inferred to be the numbers of MSI and Gigabyte |
 | memory profile switches | found from the conditions, see above |
 | `PNP0501_0_VV`+0, `PNP0501_1_VV`+0, `SerialPortsEnabledVar`+0/+1 | serial ports, only when the board's count is known |
 | `UsbControllerNum`+2/+3 | EHCI and XHCI count, only when known |
 | `AutoDetectData` (ASUS, AMD) | what a driver finds out about the processor, see below |
 | `VARSTORE_OCMR_SETTINGS_NAME`, bytes without a visible setting (ASUS, AM5) | 1 where the memory speed, the ratio or Precision Boost Overdrive may be changed (the two of the processor not on A620); one bit for each DOCP and EXPO profile |
+
+### Boards for Intel processors
+
+Rows such as "Hyper-Threading", "VT-d" or "CPU Graphics Voltage" are hidden while a byte is 0, and a driver sets that byte when the processor has the feature. `intel-features.ts` takes the meaning of a byte from the name of a row that depends on this byte alone, and the value from the simulated processor. It leaves a byte alone when:
+
+- a condition compares it with more than 0 and 1, or a visible setting stores it;
+- two rows give it meanings with different values;
+- the names leave room for doubt (TXT, TPM, network chips), or the value is not known for the processor.
+
+More bytes found by the same search:
+
+- "Gear Mode" and "CPU IMC : DRAM Clock": Rocket Lake and later.
+- "RTL Init Value (CHA)" and "(CHB)": a module in that channel. "Size" under "Channel 0 Slot 1": a module in that slot.
+- "CPU Ratio", "CPU Cache Ratio", "Intel 200S Boost", "Long Duration Power Limit(W)": an unlocked processor.
+- MSI hides "Per P-Core Ratio Limit" and "CPU PLL SFR Voltage" by two bytes side by side. Both are set for an unlocked processor on a Z or X chipset; on other chipsets it is not known which of them is 0.
+- On X299 one byte chooses between two copies of the page, for Skylake-X and for Kaby Lake-X ("Target CPU @ AVX-512 Speed", "Turbo Ratio Cores 0"). Rows that exist in both copies say nothing about the byte.
+
+"Clockgen Features" of MSI depends on a clock chip whose presence is not proven; it stays hidden.
+
+On ASUS boards `CpuSetup` and ASUS' own variable also hold the numbers of performance and efficiency cores; conditions such as "greater than 8" and "Efficient 3-Core Ratio Limit" (hidden at 0, 1, 2) show that they are counts. They are 0 in the image, which hides every setting of the efficiency cores.
+
+The lines "Target ...: N/A" at the top of the overclocking page are written by the driver in its own words (`asus-targets.ts`): "Target iGPU Speed" becomes "Target CPU Graphics Frequency: 1200MHz", and the line for the processor says "Turbo-Mode" while its turbo is on. The Z890 Apex writes two speeds, with one core active and with all (read from its driver).
 
 ### ASUS boards for AMD processors
 
@@ -90,7 +118,7 @@ Not done: with D.O.C.P. the board also fills in BCLK and memory frequency.
 
 ### MSI boards for AMD processors
 
-The overclocking pages hold most rows once for each processor kind and hide them by the variable `MsiOcInfoFlag`. `msi-amd.ts` sets it. Places and values were read from the driver `MsiOcDxe` (B550 Gaming Edge 1.L2, B450 Tomahawk J.B, X870 Tomahawk A.94); they are the same on all AM4 images seen and on all AM5 images seen. An image with other widths is left alone.
+The overclocking pages hold most rows once for each processor kind and hide them by the variable `MsiOcInfoFlag`. `msi-amd.ts` sets it. Places and values were read from the driver `MsiOcDxe` (B550 Gaming Edge 1.L2, B450 Tomahawk J.B, X870 Tomahawk A.94); they are the same on all AM4 images seen. AM5 has two layouts. The table shows the one of the X870 Tomahawk; older firmware (B650M-B A.61, B650M-P 1.61, X670E Carbon 1.J3, read from the driver that fills the variable) has the places from +14 to +28 one byte earlier, the slots from +57, and the numbers of dies and cores as five single bytes in a row. An image with other widths is left alone.
 
 | AM4 | Value | AM5 | Value |
 |---|---|---|---|
@@ -128,6 +156,17 @@ After saving (or at once with `when: 'change'`): CPU ratio, BCLK, memory profile
 Denverton, C621 (LGA3647, LGA4189), WRX80, SP5. The figures were written from general knowledge of the published specifications and not looked up one by one;
 microcode revisions, steppings and drive names are plausible, not checked.
 
+## Row texts proven by the setup's own code
+
+- **MSI, "CPU Technology Support"**: a table of 16-byte entries {CPUID register, mask, leaf, string}. A set bit gives "YES", otherwise "N/A".
+- **MSI, "DMI Information"**: the texts of SMBIOS types 1 to 3 as they stand in the file, placeholders such as "Default string" included.
+  Serial numbers and the UUID are written in the factory, so they stay "N/A" (`board-tables.ts`).
+- **Management Engine version**: in the manifest, vendor 8086h at +10h, `$MN2` at +1Ch, four 16-bit numbers at +24h.
+- **Gigabyte, "Case Open"**: `YES` or `NO`.
+- **ASUS, current power limits**: `%d.%d A` (X299 `%d A`), `%d Watt`, `%d Sec`, `LEVEL %d`. The numbers themselves are stand-ins.
+- **ASUS Monitor pages** hide each row until a driver has found its sensor (`AsusHwmDeviceStatus`, `SetupHWMFeatures`). The app treats the
+  usual sensors as present, but not the raw ROG, SIO and EC inputs. Which sensors a real board reports is not known from the file.
+
 ## Hardware facts that are not proven
 
 - Turbo ratio shown while in setup, idle temperatures and voltages, rpm.
@@ -162,7 +201,24 @@ one of them. All inferred.
 
 `packages/fidelity-lab/tools/duplicates.ts` lists what is left; most are names that repeat for each port ("Hot Plug").
 
-## Empty ASUS entries
+## Numbers: + and -, typed values
 
-ASUS keeps ratios, voltages and timings as text of 0 to 10 or 0 to 20 characters. The file has no default for them. An empty one shows "Auto"
-(`asus-empty-entry-is-auto`), after screenshots of the P8 boards and "[Auto]" in the manuals. Names, paths and counters stay empty.
+Read from the setup browser (AMITSE) of each image (`interface-assets/src/common/number-control.ts`, `number-rules.ts`), so `extracted` unless noted.
+
+- **+ and -** stop at the limits. Only newer Gigabyte boards go round. Option lists go round everywhere.
+- **Typed values** between two steps are kept (ASUS until Z87), or put on a step counted from 0 or from the minimum.
+- **Typed values outside the limits** are refused with "WARNING / Invalid Input Range", or moved to the nearest limit with "Invalid input, auto adjusted!" (MSI, most ASRock).
+- An image whose number control is not found behaves like the others: `number-control-as-on-other-boards`. AMIBIOS 8 was not followed; + and - stop there by assumption.
+- **ASRock** (`asrock-numbers.ts`): a marked number shows "Auto" at its default and may have decimals. The marks are in the text, on older boards in a list.
+
+### ASUS text fields
+
+Ratios, clocks, voltages and timings are texts there. The Setup driver has a record for each (`interface-assets/src/asus/number-fields.ts`, `asus-fields.ts`),
+found on all ASUS images from P67 to Z890, on AMD from AM3+ to AM5.
+
+- The setup counts positions: "Auto", then the lowest value, then one step each. + and - move one position and stop at both ends.
+- A typed "A" means "Auto". Other texts are ignored and the old value stays. Values outside go to the nearest limit, values between two steps up to the next one.
+- A typed 0 means "Auto" on boards from P67 to Z77, FM2 and AM3+, and the lowest value on the others.
+- From four positions on the value is yellow, pink, purple and red. The colours come from the drawing code.
+- Rampage IV boards have a second table for values around 0. Typed digits do nothing there.
+- Fields without a record that are empty still show "Auto" by assumption (`asus-empty-entry-is-auto`): mainly "TDC Limit" and "TDP Limit" up to Z77, which another driver handles.

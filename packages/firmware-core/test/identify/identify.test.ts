@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FirmwareImage, FirmwareModule } from '@aptio/contracts';
 import { identify, identifyInterface, isAptio } from '../../src/index.ts';
 import { cpuFamily, findAmdMicrocode, findIntelMicrocode } from '../../src/identify/cpu.ts';
-import { isPlaceholder } from '../../src/identify/structures.ts';
+import { isPlaceholder, readMeVersion } from '../../src/identify/structures.ts';
 import { firmwareId, join, noise, put16, put32, putText } from '../containers/builder.ts';
 
 const FID = '3FD1D3A2-99F7-420B-BC69-8BB1D492A332';
@@ -118,10 +118,40 @@ describe('interface family', () => {
     expect(family([mod(AMITSE), cool, theme, mod('B2531C2C-0A9E-4DAB-9704-76571D50C57A'), mod('6EE97A9C-AECD-42B0-949B-6608779CE62A')])).toBe('gigabyte-uc2');
     expect(family([mod(AMITSE), mod('CC5840D2-D8EA-459E-BAF4-349AC710EBBE')])).toBe('asus-z97');
     expect(family([mod(AMITSE), mod('70718A53-E05E-41A4-8420-378BEA75951F', undefined, 'ClickBiosUiSimple')])).toBe('msi-gse');
+    // Click BIOS 5 boards have single pictures under the numbers of the Click BIOS X packs.
+    const click5 = [mod(AMITSE), mod('70718A53-E05E-41A4-8420-378BEA75951F'), mod('B232A1E5-0000-0000-0000-000000000000')];
+    const picture = mod('004D5349-00B0-0001-55AA-55AA55AA55AA', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]));
+    expect(family([...click5, picture])).not.toBe('msi-clickx');
+    expect(family([...click5, mod('004D5349-0400-0000-55AA-55AA55AA55AA', new TextEncoder().encode('$MsI$'))])).toBe('msi-clickx');
   });
   it('survives noise', () => {
     const modules = [FID, SMBIOS, AMITSE, 'CC5840D2-D8EA-459E-BAF4-349AC710EBBE'].map((g, i) => mod(g, noise(20000, i + 1)));
     expect(() => identify(image(modules, noise(100000, 5)))).not.toThrow();
     expect(isAptio(image([]))).toBe(false);
+  });
+});
+
+describe('Management Engine', () => {
+  const manifest = (version: number[], vendor = 0x8086): Uint8Array => {
+    const b = new Uint8Array(0x40);
+    put32(b, 0x10, vendor);
+    putText(b, 0x1c, '$MN2');
+    version.forEach((n, i) => put16(b, 0x24 + 2 * i, n));
+    return b;
+  };
+  it('takes the version of the first manifest that is one', () => {
+    const pad = new Uint8Array(0x30);
+    expect(readMeVersion(join(pad, manifest([1, 1, 1, 1], 0x1234), manifest([9482, 1, 1, 1]), manifest([16, 1, 40, 2765]), manifest([160, 2, 0, 1043])))).toEqual({ text: '16.1.40.2765', offset: 0xb0 });
+  });
+  it('finds none in a cut or an empty file', () => {
+    expect(readMeVersion(new Uint8Array(0))).toBeNull();
+    expect(readMeVersion(manifest([16, 1, 40, 2765]).subarray(0, 0x28))).toBeNull();
+    expect(readMeVersion(new TextEncoder().encode('$MN2 and more text behind it'))).toBeNull();
+  });
+  it('goes into the identity, with the board tables', () => {
+    const { identity } = identify(image([mod(SMBIOS, smbios('MSI', 'B85M GAMING (MS-7823)', 'V10.3', '05/30/2015'))], manifest([9, 1, 37, 1002])));
+    expect(identity.meVersion?.value).toBe('9.1.37.1002');
+    expect(identity.boardTables?.value).toEqual({ 'board.manufacturer': 'MSI', 'board.product': 'B85M GAMING (MS-7823)' });
+    expect(identity.agesaVersion).toBeUndefined();
   });
 });

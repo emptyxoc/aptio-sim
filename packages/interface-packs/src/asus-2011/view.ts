@@ -600,12 +600,11 @@ export class Asus2011View implements PackView {
     const field = this.#picture('advanced', 0x105);
     if (field) p.picture(field, rect.x, rect.y, { src: { x: 0, y: 0, width: field.width, height: Math.min(field.height, CELL_HEIGHT) } });
     if (focused) p.rect({ x: rect.x + 1, y: rect.y + 1, width: rect.width - 2, height: 17 }, colours.editFocus);
-    const auto = row.kind === 'string' && row.value === '' && this.#kind(this.controller.tabs[this.controller.tabBar.index]?.formId ?? 0) === 'tweaker';
-    const shown = typed ?? (auto ? 'Auto' : this.#value(row));
-    const colour = dim ? colours.editGrayed : row.changed ? colours.changed : colours.edit;
+    const shown = typed ?? this.#value(row);
+    const colour = (typed === null ? this.#d.codeColour(row.valueText) : null) ?? (dim ? colours.editGrayed : row.changed ? colours.changed : colours.edit);
     this.#write(p, shown, rect.x + 2, top, colour, rect.width - 4);
     if (typed !== null) p.rect({ x: rect.x + 2 + this.#font.width(typed), y: top + 15, width: CELL_WIDTH, height: 2 }, colour);
-    p.region({ id: `value:${row.key}`, role: 'value', rect, label: shown, rowKey: row.key, origin: auto ? INFERRED.auto : row.valueOrigin }, { click: this.#open(row), cursor: 'pointer' });
+    p.region({ id: `value:${row.key}`, role: 'value', rect, label: shown, rowKey: row.key, origin: row.valueOrigin }, { click: this.#open(row), cursor: 'pointer' });
   }
 
   #value(row: PageRow): string {

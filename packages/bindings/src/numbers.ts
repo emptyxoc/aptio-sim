@@ -1,7 +1,9 @@
 import type { FirmwareModel, NumberEntry, Origin, Question } from '@aptio/contracts';
+import { platformOf } from '@aptio/hardware-sim';
 
 /** Page name of the records interface-assets makes from Gigabyte's overclocking service (setup-data.ts there). */
 const NUMBER_TEXT = 'gigabyte/number-text';
+const GRAPHICS_CLOCK = 'graphics-clock';
 /** Values are kept in 1/100000 of the unit. */
 const UNIT = 100_000;
 /** Signed items count from here. */
@@ -85,23 +87,27 @@ export function steppedEntry(f: ScaleFacts, origin: Origin): NumberEntry | null 
 }
 
 /** Whole numbers with "Auto" for 0. The service sets a value outside the limits back to "Auto". */
-export function limitedEntry(min: number, max: number, origin: Origin, divisor = 1, unit = ''): NumberEntry {
+export function limitedEntry(min: number, max: number, origin: Origin, divisor = 1, unit = '', grid = 0): NumberEntry {
   const digits = Math.round(Math.log10(divisor));
   const valid = (v: number): boolean => v === 0 || (Number.isInteger(v) && v >= min && v <= max);
-  const text = (v: number): string => (v === 0 || !valid(v) ? 'Auto' : (v / divisor).toFixed(Math.min(2, digits)));
+  const text = (v: number): string => (v === 0 || !valid(v) ? 'Auto' : (v / divisor).toFixed(grid ? digits : Math.min(2, digits)));
   // Clocks move in hundredths.
-  const step = divisor > 100 ? divisor / 100 : 1;
+  const step = grid || (divisor > 100 ? divisor / 100 : 1);
   return {
     format: (v) => { const t = text(v); return t === 'Auto' ? t : t + unit; },
     edit: text,
     parse(t) {
       if (/^a/i.test(t.trim())) return 0;
       if (!/^\d+\.?\d*$/.test(t.trim())) return null;
-      const n = Math.round(Number(t) * divisor / step) * step;
+      const v = Math.round(Number(t) * divisor);
+      // Items with a step of their own take the next one that is not smaller (X870 AORUS TACHYON ICE F10, 1704e).
+      const n = grid ? min + Math.ceil((v - min) / grid) * grid : Math.round(v / step) * step;
+      if (grid && (v < min || v > max)) return 0;
       return n >= min && n <= max ? n : 0;
     },
     next(v, direction) {
-      if (v === 0 || !valid(v)) return direction > 0 ? min : max;
+      // X870 AORUS TACHYON ICE F10, 17189: one step up from "Auto" is the lowest value, any other value outside the limits is "Auto".
+      if (v === 0 || !valid(v)) return direction > 0 ? min : 0;
       const n = v + direction * step;
       return n < min || n > max ? 0 : n;
     },
@@ -110,8 +116,43 @@ export function limitedEntry(min: number, max: number, origin: Origin, divisor =
 }
 
 const plainName = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-/** The same timing under another name in the forms of the memory controller's maker. */
+/** The same timing under another name in the forms of the memory controller's manufacturer. */
 const ALIAS: Record<string, string> = { caslatency: 'tcl', commandrate: 'ncmd', trefi: 'trefi', tref: 'trefi' };
+
+/**
+ * Limits that the driver sets by code (8835D63E), read by hand in the images named here and taken for all boards with the same chipsets.
+ * AM4 and AM5: B550 AORUS PRO AX F16a eacf, X670E AORUS MASTER F9 ecc9, X870 AORUS TACHYON ICE F10 fda2. Not followed: the older
+ * processors that count whole numbers, and one newer family that starts at 12.00.
+ * Intel: Z170X-Gaming 7 F21 1d751, Z390 AORUS XTREME F10 1722b, Z490 AORUS ELITE F25a 13903, Z590I VISION D F9 11230, Z790 AORUS ELITE FP
+ * 11d95 and 1190b, Z890 AORUS TACHYON ICE F2 14f00 on. The lowest ratio comes from the processor; 127 is for processors with a free ratio.
+ */
+const AMD = /^[ABX][3-8][0-9]0E?$/;
+const SKYLAKE = /^[ZHBQ][1-3][0-9]0$/;
+const COMET = /^[ZHBQW][45][0-9]0$/;
+const ALDER = /^[ZHBQW][67][0-9]0$/;
+const ARROW = /^[ZHBQW]8[0-9]0$/;
+const WATTS = /^(?:(?:Package|Platform|DRAM) )?Power Limit ?[1-4]\b.*\(Watts\)$/i;
+const TIME = /^(?:(?:Package|Platform|DRAM) )?Power Limit ?[1-3] Time$/i;
+const CURRENT = /^Core Current Limit/i;
+const FROM_CODE: { chipset: RegExp; prompt: RegExp; min: number; max: number; grid?: number; divisor?: number; unit?: string }[] = [
+  { chipset: AMD, prompt: /^(?:CPU Clock Ratio|CCD\d CCX\d +Ratio|Core Performance Boost Ratio)$/i, min: 800, max: 6375, grid: 25, divisor: 100 },
+  { chipset: /^[ABX][68][0-9]0E?$/, prompt: /^VDDP Voltage$/i, min: 800, max: 1300, grid: 5, divisor: 1000, unit: 'V' },
+  { chipset: SKYLAKE, prompt: /^CPU Clock Ratio$/i, min: 8, max: 127 },
+  { chipset: SKYLAKE, prompt: CURRENT, min: 10, max: 255 },
+  { chipset: SKYLAKE, prompt: WATTS, min: 1, max: 4090 },
+  { chipset: SKYLAKE, prompt: TIME, min: 1, max: 127 },
+  { chipset: COMET, prompt: /^CPU Clock Ratio$/i, min: 8, max: 127 },
+  { chipset: COMET, prompt: CURRENT, min: 10, max: 256 },
+  { chipset: COMET, prompt: WATTS, min: 1, max: 4095 },
+  { chipset: /^[ZHBQW]4[0-9]0$/, prompt: TIME, min: 1, max: 127 },
+  { chipset: /^[ZHBQW]5[0-9]0$/, prompt: TIME, min: 1, max: 448 },
+  { chipset: ALDER, prompt: /^Efficiency CPU Clock Ratio$/i, min: 8, max: 127 },
+  { chipset: ARROW, prompt: /^Power Limit ?4 \(Watts\)$/i, min: 1, max: 1024 },
+  { chipset: ARROW, prompt: /^IA [AD]C Loadline$/i, min: 76, max: 6249 },
+  ...[ALDER, ARROW].flatMap((chipset) => [
+    { chipset, prompt: CURRENT, min: 10, max: 512 }, { chipset, prompt: WATTS, min: 1, max: 4095 }, { chipset, prompt: TIME, min: 1, max: 448 },
+  ]),
+];
 
 /** Stand-in limits for numbers whose real ones the board only works out while it starts. */
 const PLAUSIBLE: { prompt: RegExp; min: number; max: number; always?: true }[] = [
@@ -172,15 +213,16 @@ export function createNumberEntries(model: FirmwareModel): (key: string) => Numb
         if (i.kind !== 'numeric' || !i.storage) continue;
         const prompt = english[i.promptId] ?? '';
         if (i.storage.varStoreId === store) { own.set(i.key, { q: i, prompt }); continue; }
-        // "tRFC1" of the vendor's page and "Trfc1" of the chip maker's page are the same register.
+        // "tRFC1" of the vendor's page and "Trfc1" of the chip manufacturer's page are the same register.
         if (lowPower || !i.range || !/^\s*t[a-z]/i.test(prompt) || i.range.max <= i.range.min || i.range.max >= 0xffff) continue;
         const name = plainName(prompt);
         const have = ranges.get(name);
-        ranges.set(name, { min: Math.min(have?.min ?? i.range.min, i.range.min), max: Math.max(have?.max ?? 0, i.range.max), origin: { ...i.origin, tag: 'inferred', rule: 'limits-of-the-chip-makers-page' } });
+        ranges.set(name, { min: Math.min(have?.min ?? i.range.min, i.range.min), max: Math.max(have?.max ?? 0, i.range.max), origin: { ...i.origin, tag: 'inferred', rule: 'limits-of-the-chip-manufacturers-page' } });
       }
     }
   }
 
+  const chipset = platformOf(model.identity).chipset ?? '';
   const made = new Map<string, NumberEntry | null>();
   const make = ({ q, prompt }: { q: Question; prompt: string }): NumberEntry | null => {
     const f = facts.get(`${at(q)}:${q.promptId}`) ?? [...facts].find(([w, x]) => x['steps'] && w.startsWith(`${at(q)}:`))?.[1];
@@ -189,6 +231,11 @@ export function createNumberEntries(model: FirmwareModel): (key: string) => Numb
     const full = Math.min(2 ** (8 * (q.storage?.width ?? 2)) - 1, 0xffff);
     if (!q.range || q.range.max < full || q.range.min === q.range.max || q.radix === 'hex') return null;
     const guess = (rule: string): Origin => ({ tag: 'inferred', rule });
+    const known = q.storage?.width === 2 ? FROM_CODE.find((x) => x.chipset.test(chipset) && x.prompt.test(prompt.trim())) : undefined;
+    if (known) return limitedEntry(known.min, known.max, guess('limits-of-the-same-chipset'), known.divisor, known.unit, known.grid ?? 1);
+    const graphics = q.storage?.width === 4 && /^GFX Clock/i.test(prompt.trim()) ? facts.get(GRAPHICS_CLOCK)?.['limits'] : undefined;
+    const ends = graphics?.text.split(',').map(Number);
+    if (ends?.length === 2 && ends[1]! > ends[0]!) return limitedEntry(ends[0]!, ends[1]!, graphics!.origin, 1, '', 1);
     if (f?.['zeroIsAuto'] && q.storage?.width === 4) return limitedEntry(CLOCK.min, CLOCK.max, guess('plausible-clock-limits'), UNIT, 'MHz');
     // A few voltages are handled outside the table, so their steps are not known.
     if (/voltage$/i.test(prompt.trim()) && !/profile/i.test(prompt) && q.storage?.width === 2) return steppedEntry({ steps: '50000,500,301', flags: 0x40e, unit: 'V', names: '' }, guess('plausible-voltage'));

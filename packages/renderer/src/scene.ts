@@ -1,5 +1,6 @@
 import type { PointerInput, Rect, SceneRegion } from '@aptio/contracts';
 import type { Canvas, CanvasKit, Paint } from 'canvaskit-wasm';
+import { Backdrop } from './backdrop.ts';
 import type { FrameRecord, PlacedRegion } from './painter.ts';
 import { Painter, contains, intersect } from './painter.ts';
 
@@ -31,12 +32,14 @@ export class Scene {
   readonly #redraw: () => void;
   readonly #fill: Paint;
   readonly #picture: Paint;
+  readonly #backdrop: Backdrop;
   #record: FrameRecord = { regions: [], masks: [], modalFrom: 0, hoverId: null, pressedId: null };
   #pointer: { x: number; y: number } | null = null;
 
   constructor(canvasKit: unknown, requestRedraw: () => void) {
     this.#ck = canvasKit as CanvasKit;
     this.#redraw = requestRedraw;
+    this.#backdrop = new Backdrop(this.#ck);
     this.#fill = new this.#ck.Paint();
     this.#fill.setAntiAlias(false);
     this.#picture = new this.#ck.Paint();
@@ -47,7 +50,8 @@ export class Scene {
     const next: FrameRecord = {
       regions: [], masks: [], modalFrom: 0, hoverId: this.#record.hoverId, pressedId: this.#record.pressedId,
     };
-    draw(new Painter(this.#ck, canvas as Canvas, { fill: this.#fill, picture: this.#picture }, next, timeMs));
+    this.#backdrop.begin();
+    draw(new Painter(this.#ck, canvas as Canvas, { fill: this.#fill, picture: this.#picture }, next, timeMs, this.#backdrop));
     this.#record = next;
     // What lies under a resting pointer changes when a page or dialog opens.
     if (this.#pointer && this.#hover(this.#pointer.x, this.#pointer.y)) this.#redraw();
@@ -108,6 +112,7 @@ export class Scene {
   }
 
   dispose(): void {
+    this.#backdrop.dispose();
     this.#fill.delete();
     this.#picture.delete();
     this.#record = { regions: [], masks: [], modalFrom: 0, hoverId: null, pressedId: null };

@@ -4,6 +4,7 @@ import { extractAsrock } from './asrock/index.ts';
 import { extractAsus } from './asus/index.ts';
 import { emptyResources, extractPlainPictures } from './common/index.ts';
 import { readGtseTabs } from './common/gtse-tabs.ts';
+import { readNumberControl } from './common/number-control.ts';
 import { readTseCode } from './common/tse-code.ts';
 import { extractFonts } from './fonts/index.ts';
 import { extractGigabyte } from './gigabyte/index.ts';
@@ -51,6 +52,7 @@ export function extractResources(image: { modules: FirmwareModule[] }, info?: In
     attempt(`${name} pictures`, () => { merge(out, EXTRACTORS[name](image.modules)); });
   }
   attempt('setup version', () => { for (const g of readTseCode(image.modules)) out.geometry.push(g); });
+  attempt('number control', () => { out.geometry.push(...readNumberControl(image.modules)); });
   if (info?.family === 'evga') attempt('tab table', () => { const page = readGtseTabs(image.modules); if (page) (out.layouts ??= []).push(page); });
   attempt('fonts', () => {
     const known = new Set(out.fonts.map((f) => key(f.origin.moduleGuid, f.origin.offset)));

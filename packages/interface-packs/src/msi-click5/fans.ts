@@ -57,7 +57,7 @@ export class HiddenSettings {
 
   names(): string[] { return this.#items().map((i) => i.text); }
 
-  /** `own`: only in the maker's main form set, not in those of the chip vendor. */
+  /** `own`: only in the manufacturer's main form set, not in those of the chip vendor. */
   find(name: RegExp, own = false): Place | null {
     const id = `${own}${name}`;
     const root = this.#session.model.rootMenu[0]?.formSetId;
@@ -66,7 +66,7 @@ export class HiddenSettings {
     return place;
   }
 
-  /** Every place in the maker's main form set where this setting stands. */
+  /** Every place in the manufacturer's main form set where this setting stands. */
   all(name: RegExp): Place[] {
     const root = this.#session.model.rootMenu[0]?.formSetId;
     return this.#items().filter((i) => i.set === root && name.test(i.text)).flatMap((i) => this.#place([i]) ?? []);

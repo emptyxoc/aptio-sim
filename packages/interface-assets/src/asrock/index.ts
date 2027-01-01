@@ -1,6 +1,7 @@
 import type { FirmwareModule, InterfaceResources, LayoutNode, LayoutPage, LayoutStyle } from '@aptio/contracts';
 import { ByteReader, emptyResources, guidAt } from '../common/index.ts';
 import { readPe, rvaToFile } from '../common/widget-tables/pe.ts';
+import { readAsrockNumbers } from './number-items.ts';
 import { readAsrockOld } from './old.ts';
 import type { PeInfo } from '../common/widget-tables/pe.ts';
 
@@ -64,6 +65,7 @@ export function extractAsrock(modules: FirmwareModule[]): InterfaceResources {
       const r = new ByteReader(s.data);
       const tables = findTables(r, names);
       if (tables.length === 0) out.geometry.push(...readAsrockOld(s.data, m.guid));
+      out.geometry.push(...readAsrockNumbers(s.data, m.guid));
       for (const f of tables) (out.layouts ??= []).push(readTable(r, pe, m.guid, names, f));
     }
   }
@@ -213,7 +215,16 @@ function textColours(r: ByteReader, pe: PeInfo): Record<string, { value: number;
       if (last < 1 || loads[last]!.value !== NONE) continue;
       const opaque = (c: { value: number; at: number }): { value: number; at: number } => ({ value: 0xff000000 + c.value, at: c.at });
       out['grayed'] = opaque(loads[0]!);
-      if (last >= 2) out['text'] = opaque(loads[last - 1]!);
+      // `cmp byte [rsp+98h], 0` asks whether the row is chosen. With `je`, the plain colour follows at its target (B650, X870E, Z590).
+      // Without, both colours are loaded first, and the bar is the one in the register that "none" goes into (X570S PG Riptide).
+      let branch = -1;
+      for (let k = at + 13; k < at + 0x28 && branch < 0; k++) if (r.startsWith(k, [0x80, 0xbc, 0x24, 0x98, 0x00, 0x00, 0x00, 0x00])) branch = k + 8;
+      const register = (c: { at: number }): number => d[c.at - 1]!;
+      const between = loads.slice(1, last);
+      const plain = branch < 0 ? undefined : d[branch] === 0x74
+        ? between.find((c) => c.at > branch + 2 + d[branch + 1]!)
+        : between.filter((c) => register(c) !== register(loads[last]!)).pop();
+      if (last >= 2) out['text'] = opaque(plain ?? loads[last - 1]!);
       else for (let k = at - 0x20; k < at; k++) if (k > 0 && r.startsWith(k, [0x45, 0x33, 0xd2])) out['text'] = { value: 0xff000000, at: k };
     }
   }

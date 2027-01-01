@@ -150,6 +150,27 @@ describe('printf templates in prompts', () => {
   });
 });
 
+describe('ASRock fields with the value in use in their name', () => {
+  it('fill the name also when the field has a text of its own', () => {
+    const model = makeModel([{ id: 1, title: 'Main', items: [{ kind: 'numeric', prompt: '\x1b{a1#CAS# Latency (tCL)\x1b{p200#%d', id: 1, store: ['Setup', 0], range: [0, 99], value: 0 }] }], { vendor: 'asrock' });
+    const hardware = intel();
+    const row = open(model, hardware).page().rows[0]!;
+    expect([row.prompt, row.valueText]).toEqual([`\x1b{a1#CAS# Latency (tCL)\x1b{p200#${hardware.get().memory.timings.cl}`, 'Auto']);
+  });
+
+  it('give a page the filled text of its link when both are one string', () => {
+    const model = makeModel([
+      { id: 1, title: 'Main', items: [{ kind: 'ref', prompt: 'x', id: 2, target: 2 }] },
+      { id: 2, title: 'Total Memory: %dGB', items: [] },
+    ], { vendor: 'asrock' });
+    const [first, second] = model.formSets[0]!.forms;
+    first!.items[0]!.promptId = second!.titleId;
+    const { session } = open(model, intel());
+    const view = session.page({ formSetId: SET, formId: 2 });
+    expect([view.title, view.breadcrumb.at(-1)]).toEqual(['Total Memory: 32GB', 'Total Memory: 32GB']);
+  });
+});
+
 describe('settings that change the hardware', () => {
   const items: Item[] = [
     { kind: 'oneOf', prompt: 'Ai Overclock Tuner', id: 1, store: ['Setup', 0], options: ['Auto', 'Manual', 'XMP I', 'XMP II'], value: 0 },

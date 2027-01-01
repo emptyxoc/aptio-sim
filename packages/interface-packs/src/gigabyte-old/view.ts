@@ -44,15 +44,23 @@ function readGrid(resources: InterfaceResources, layout: OldLayout): Grid {
   // An image with two copies of the setup (B550) has every record twice.
   const columns = records.filter((g, i) => g.widget === 'columns' && records.findIndex((o) => o.widget === 'columns' && o.property === g.property) === i).sort((a, b) => Number(a.property) - Number(b.property)).map((g) => g.value);
   const rowHeight = number('rowHeight', fallback.rowHeight);
+  // VISION starts its list one row lower, above the same line.
+  const lower = layout.look === 'classic' ? Math.max(0, number('first', 4) - 4) : 0;
   return {
     left: number('left', fallback.left), top: number('top', fallback.top), columnWidth: number('columnWidth', fallback.columnWidth),
     rowHeight, font: number('font', fallback.font), first: number('first', 5 - firstRow) + firstRow,
-    rows: Math.trunc(layout.list.rect.height / (rowHeight * layout.grid.scaleY)),
+    rows: Math.trunc(layout.list.rect.height / (rowHeight * layout.grid.scaleY)) - lower,
     columns: columns.length >= 4 ? columns : fallback.columns, ...withOrigin(records[0]?.origin),
   };
 }
 
-/** The design as this image has it: light colours, and place and size of the maker's name. */
+/** x in 1/1024 of the width, fonts in 1/768 of the height. */
+function clockOf(x: number | undefined, date: number | undefined, time: number | undefined): Partial<OldLayout['clock']> | null {
+  return x === undefined || date === undefined || time === undefined ? null
+    : { x: Math.trunc((x * 1920) / 1024), date: Math.trunc((date * 1080) / 768), time: Math.trunc((time * 1080) / 768) };
+}
+
+/** The design as this image has it: light colours, and place and size of the manufacturer's name. */
 function asInImage(resources: InterfaceResources, design: OldLayout): OldLayout {
   const of = (widget: string, property: string): number | undefined =>
     resources.geometry.find((g) => g.page === 'gigabyte/grid' && g.widget === widget && g.property === property)?.value;
@@ -61,8 +69,12 @@ function asInImage(resources: InterfaceResources, design: OldLayout): OldLayout 
   const colour = (name: string, other: number): number => of('colours', name) ?? other;
   const own: OldLayout = {
     ...design,
-    tabs: { ...design.tabs, text: colour('selected', design.tabs.text) },
-    scroll: { ...design.scroll, thumb: colour('thumb', design.scroll.thumb), ...(design.scroll.caps ? { caps: { ...design.scroll.caps, colour: colour('cap', design.scroll.caps.colour) } } : {}) },
+    tabs: { ...design.tabs, text: colour('selected', design.tabs.text), activeText: colour('tabActive', design.tabs.activeText) },
+    panel: { ...design.panel, headColour: colour('panelHead', design.panel.headColour), labelColour: colour('panelLabel', design.panel.labelColour), valueColour: colour('panelValue', 0xffffffff) },
+    // The colour of the help text is not read: the one of other text on light ground.
+    help: { ...design.help, colour: colour('panelValue', design.help.colour ?? 0xffffffff) },
+    clock: { ...design.clock, ...clockOf(of('clock', 'x'), of('clock', 'date'), of('clock', 'time')) },
+    scroll: { ...design.scroll, track: colour('track', design.scroll.track), thumb: colour('thumb', design.scroll.thumb), ...(design.scroll.caps ? { caps: { ...design.scroll.caps, colour: colour('cap', design.scroll.caps.colour) } } : {}) },
     colours: { ...design.colours, text: colour('text', 0xffffffff), selected: colour('selected', design.colours.selected), heading: colour('heading', design.colours.heading), grayed: colour('grayed', design.colours.grayed) },
   };
   const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((n) => of('logo', n));

@@ -628,7 +628,7 @@ export class MsiWindows {
     if (row.grayed) return;
     if (row.kind === 'checkbox') this.#toggle(row);
     else if (row.kind === 'oneOf') c.choose(row.prompt.trim(), row.options ?? [], row.value, (v) => this.#set(row, v as PageRow['value']));
-    else if (row.kind === 'numeric') c.askText(row.prompt.trim(), row.valueText.trim(), 16, (v) => { const n = Number(String(v)); if (Number.isFinite(n)) this.#set(row, n); });
+    else if (row.kind === 'numeric') c.askText(row.prompt.trim(), row.entry && typeof row.value === 'number' ? row.entry.edit(row.value) : row.valueText.trim(), 16, (v) => { const n = row.entry ? row.entry.parse(String(v)) : Number(String(v)); if (n !== null && Number.isFinite(n)) this.#set(row, n); });
     else {
       // Everything else is changed on its own page.
       const f = memoryOf(this.#host.ctx.session).favourites.find((x) => x.key === row.key && x.group === this.#list);

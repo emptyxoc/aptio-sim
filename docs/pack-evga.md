@@ -8,7 +8,7 @@ Pack `evga` in `packages/interface-packs/src/evga`, 1024x768. Boards opened: Z59
 - Two panels: grey metal (XOC_X004, X299 up to 2018) and dark smoke (Z590, X299 from 2019; has file `0007-0009`).
 - Numbers: the upper limit of a numeric item is a format code. FF00 plain with minimum = "Auto", FF01 /100, FF02 fan % with OFF/MAX/SMART,
   FF03 /1000 with minimum = "Auto", FF04 /1000, FF05 signed (bit 15), FF06 signed with 0 = "Auto". Read in AMITSE (Z590 64568h, XOC 5B8DCh).
-  Real limits for typing come from the help texts. Code: `bindings/src/evga-numbers.ts`.
+  The code is also the upper limit: the ranges in the help texts are not checked by the board, so 5 V can be typed. Code: `bindings/src/evga-numbers.ts`.
 - Lines written by the driver ("XMP#1 DDR4-%d %d-%d-%d-%d-%d.%dV", "%s Speed ... %5d RPM", temperatures, voltages): exact texts from Setup;
   fan order from the table at 32910h. Code: `bindings/src/evga-lines.ts`.
 

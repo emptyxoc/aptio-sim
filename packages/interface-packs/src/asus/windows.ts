@@ -55,7 +55,7 @@ export function bootMenu(kit: WindowKit, find: SettingFinder, leave: () => void)
 
 export function lastModified(kit: WindowKit, memory: SetupMemory): ListWindow | null {
   const page = pageWith(kit.sheets, /^last modified/i, 'Cancel');
-  return page ? new ListWindow(kit, page, 'Last modified', () => memory.lastSaved.map((x) => `${plainText(x.prompt).trim()}  [${x.from}]->[${x.to}]`), null, { tag: 'inferred', rule: 'change-line-format' }) : null;
+  return page ? new ListWindow(kit, page, 'Last modified', () => memory.lastSaved.map((x) => `${plainText(x.prompt).trim()} [${x.from}]->[${x.to}]`), null, { tag: 'extracted' }) : null;
 }
 
 // ----- language

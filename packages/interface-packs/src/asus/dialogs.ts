@@ -25,8 +25,8 @@ export class AsusDialogs {
       case 'save': {
         const d = o.dialog;
         const root = this.#sheets.dialog('Save configuration and reset?') ?? this.#sheets.dialog(null);
-        // How the board writes a change is code in the image and not proven, so the lines are marked as inferred.
-        const entries = d.changes.map((x, i) => ({ text: `${x.prompt.trim()}  [${x.from}]->[${x.to}]`, rule: 'change-line-format', focused: i === d.list.index }));
+        // "%s [%s]->[%s]" in AMITSE of every ASUS board since 2012, name without spaces at its ends (Maximus XII Apex 6030f and 5fc54).
+        const entries = d.changes.map((x, i) => ({ text: `${x.prompt.trim()} [${x.from}]->[${x.to}]`, focused: i === d.list.index }));
         this.#window(p, root, [d.title, d.text], entries, d.index, (i) => { d.index = i; c.commit(); }, d.list.scroll);
         break;
       }

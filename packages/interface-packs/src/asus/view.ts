@@ -283,7 +283,7 @@ export class AsusView implements PackView {
       optimizedTitle: t('Load Optimized Defaults'), optimizedText: t('Load Optimized Defaults?'),
       failsafeTitle: t('Load Fail-Safe Defaults'), failsafeText: t('Load Fail-Safe Defaults?'),
       userTitle: t('Restore User Defaults'), userText: t('Restore User Defaults?'),
-      invalidTitle: t('Invalid Input Range'), helpTitle: t('General Help'), helpText: this.#helpText(),
+      invalidTitle: t('WARNING'), invalidText: t('Invalid Input Range'), helpTitle: t('General Help'), helpText: this.#helpText(),
     };
   }
 

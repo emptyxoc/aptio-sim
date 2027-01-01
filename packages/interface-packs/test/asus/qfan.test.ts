@@ -23,11 +23,13 @@ const BOARDS: [string, number, number][] = [
 
 describe('profile curves', () => {
   const stored: CurvePoint[] = [{ t: 20, duty: 20 }, { t: 45, duty: 40 }, { t: 65, duty: 70 }, { t: 70, duty: 100 }];
-  it('take the stored curve as standard, rise all the way and stay within 100', () => {
-    expect(profileCurve('standard', stored)).toEqual(stored);
-    expect(profileCurve('full', stored).every((p) => p.duty === 100)).toBe(true);
+  it('come from the board, and are the stored one without it', () => {
+    const curves = { standard: stored, silent: [{ t: 30, duty: 20 }, { t: 75, duty: 100 }], turbo: [{ t: 20, duty: 30 }, { t: 60, duty: 100 }], origin: { tag: 'extracted' as const } };
+    expect(profileCurve('silent', stored, curves)).toEqual(curves.silent);
+    expect(profileCurve('turbo', stored, null)).toEqual(stored);
+    expect(profileCurve('full', stored, curves).every((p) => p.duty === 100)).toBe(true);
     for (const profile of ['standard', 'silent', 'turbo'] as const) {
-      const c = profileCurve(profile, stored);
+      const c = profileCurve(profile, stored, curves);
       c.forEach((p, i) => { expect(p.duty).toBeLessThanOrEqual(100); if (i) expect(p.duty).toBeGreaterThanOrEqual(c[i - 1]!.duty); });
     }
   });

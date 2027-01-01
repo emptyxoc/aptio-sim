@@ -140,7 +140,8 @@ function decide(files: Map<string, FirmwareModule>, modules: FirmwareModule[], v
   }
 
   // MSI builds its interface into AMITSE: about 8 MB unpacked, 4 MB for GSE Lite, 0.5 to 3 MB elsewhere.
-  const clickX = modules.filter((m) => m.guid.startsWith(MSI_CLICKX_PACK));
+  // Click BIOS 5 boards of 2023 and later (MPG X670E CARBON, MEG Z790 ACE MAX) have single pictures with such GUIDs.
+  const clickX = modules.filter((m) => m.guid.startsWith(MSI_CLICKX_PACK) && !isOnePicture(m));
   if (clickX.length > 0) {
     return {
       vendor: 'msi', family: 'msi-clickx', familyLabel: 'MSI Click BIOS X', confidence: 'high',

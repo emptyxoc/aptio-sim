@@ -45,6 +45,15 @@ describe('numbers of the overclocking service', () => {
     expect(tRP.parse('36')).toBe(36);
     expect(tRP.parse('65535')).toBe(0);
     expect(tRP.format(0)).toBe('Auto');
+    expect(tRP.next(0, 1)).toBe(8);
+    expect(tRP.next(0, -1)).toBe(0);
+    expect(tRP.next(8, -1)).toBe(0);
+    expect(tRP.next(63, 1)).toBe(0);
+    // CPU Clock Ratio of an AM5 board.
+    const ratio = limitedEntry(800, 6375, origin, 100, '', 25);
+    expect(ratio.format(ratio.parse('50.3')!)).toBe('50.50');
+    expect(ratio.format(ratio.next(5000, 1))).toBe('50.25');
+    expect(ratio.parse('64')).toBe(0);
     const clock = limitedEntry(4_000_000, 65_000_000, origin, 100_000, 'MHz');
     expect(clock.format(clock.parse('102.5')!)).toBe('102.50MHz');
     expect(clock.format(clock.next(10_000_000, 1))).toBe('100.01MHz');

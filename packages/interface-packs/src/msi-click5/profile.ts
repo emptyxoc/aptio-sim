@@ -202,7 +202,6 @@ export const GREY = { dim: 0xff8c8c8c, info: 0xffa0a0a0, help: 0xffb4b4b4, line:
 
 export const INFERRED = {
   dialog: { tag: 'inferred', rule: 'click5-dialog-by-picture' },
-  auto: { tag: 'inferred', rule: 'click5-zero-is-auto' },
   home: { tag: 'inferred', rule: 'click5-start-page' },
   mode: { tag: 'inferred', rule: 'click2-standard-mode-at-start' },
   boot: { tag: 'inferred', rule: 'boot-icon-by-name' },

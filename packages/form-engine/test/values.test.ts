@@ -1,4 +1,4 @@
-import type { Expr, SetResult } from '@aptio/contracts';
+import type { Expr, RuntimeRowProvider, SetResult } from '@aptio/contracts';
 import { describe, expect, it } from 'vitest';
 import { createSession } from '../src/index.ts';
 import { GUID_A, GUID_B, SyntheticModel, X, open, rowNamed, rowsOf, small } from './builder.ts';
@@ -33,6 +33,31 @@ describe('variables', () => {
     expect([...s.snapshot()[store]!.slice(2, 5)]).toEqual([0b1110_0000, 0b0111_1111, 0xaa]);
   });
 
+  it('a text field can hold a number that is kept next to it', () => {
+    const { m, f, store } = small();
+    const volts = f.string('Volts', 0, 10, { store, offset: 4 });
+    const s = open(m);
+    const provider: Partial<RuntimeRowProvider> = {
+      subscribe: () => () => undefined, resolveText: () => null, dynamicRows: () => [],
+      textEntry: (key) => (key === volts.key ? {
+        place: 30, width: 2, origin: { tag: 'extracted' }, text: (n) => (n === 0 ? 'Auto' : String(n)), colour: (n) => (n > 500 ? '!' : ''),
+        accept: (t, n) => (/^\d+$/.test(t) ? Number(t) : /^a/i.test(t) ? 0 : n), next: (n, d) => Math.max(0, n + d),
+      } : null),
+    };
+    s.setRuntimeProvider(provider as RuntimeRowProvider);
+    const row = () => rowNamed(s, 'Volts')!;
+    expect([s.getValue(volts.key), row().changed, row().numeric]).toEqual(['Auto', false, true]);
+    expect(s.setValue(volts.key, '600')).toEqual({ ok: true });
+    expect([s.getValue(volts.key), row().valueText, row().changed]).toEqual(['600', '!600', true]);
+    s.setValue(volts.key, 'x');
+    s.step(volts.key, 1);
+    expect(s.getValue(volts.key)).toBe('601');
+    s.save();
+    expect([...s.snapshot()[store]!.slice(30, 32)]).toEqual([0x59, 2]);
+    s.setValue(volts.key, 'auto');
+    expect([s.getValue(volts.key), row().changed]).toEqual(['Auto', true]);
+  });
+
   it('64-bit values and limits keep every digit', () => {
     const { m, f, store } = small();
     const big = f.numeric('Big', { min: 0, max: 2 ** 64, step: 0 }, { store, offset: 8, width: 8, standard: '9007199254740993' });
@@ -45,7 +70,7 @@ describe('variables', () => {
     expect(s.setValue(big.key, '18446744073709551616').ok).toBe(false);
     s.setValue(big.key, 7);
     expect(s.getValue(big.key)).toBe(7);
-    expect(['9007199254740992', '9007199254740994', '9007199254740995', '9007199254741001'].map((v) => s.setValue(exact.key, v).ok)).toEqual([false, false, true, false]);
+    expect(['9007199254740992', '9007199254740994', '9007199254740995', '9007199254741001'].map((v) => s.setValue(exact.key, v).ok)).toEqual([false, true, true, false]);
     s.step(exact.key, 1);
     expect(s.getValue(exact.key)).toBe('9007199254740997');
   });
@@ -253,7 +278,7 @@ describe('editing', () => {
     const t = f.string('T', 2, 4, { store, offset: 2 });
     const ro = f.checkbox('R', { store, offset: 12, readOnly: true });
     const s = open(m);
-    for (const [key, value] of [[n.key, 9], [n.key, 21], [n.key, 12], [n.key, 10.5], [n.key, 'x'], [n.key, null], [n.key, [1]], [o.key, 3], [o.key, 2], [t.key, 'a'], [t.key, 'abcde'], [ro.key, true], ['nothing', 1]] as const) {
+    for (const [key, value] of [[n.key, 9], [n.key, 21], [n.key, 10.5], [n.key, 'x'], [n.key, null], [n.key, [1]], [o.key, 3], [o.key, 2], [t.key, 'a'], [t.key, 'abcde'], [ro.key, true], ['nothing', 1]] as const) {
       expect(refused(s.setValue(key, value as never)), `${key} ${String(value)}`).toBe(true);
     }
     expect(s.changes()).toEqual([]);
@@ -278,7 +303,7 @@ describe('editing', () => {
     expect(s.save()).toEqual({ ok: true });
   });
 
-  it('steps over hidden and grayed options, respects the step and wraps', () => {
+  it('steps over hidden and grayed options, and stops numbers at their limits', () => {
     const { m, f, store } = small();
     const o = f.oneOf('O', [[1, 'One'], [2, 'Two', [X.always]], [3, 'Three'], [4, 'Four']], { store, offset: 0, standard: 1 });
     o.options![2]!.grayOutIf = [X.always];
@@ -290,12 +315,28 @@ describe('editing', () => {
     expect(refused(s.setValue(o.key, 3))).toBe(true);
     const walk = (key: string, dir: 1 | -1, times: number): unknown[] => Array.from({ length: times }, () => { s.step(key, dir); return s.getValue(key); });
     expect(walk(o.key, 1, 3)).toEqual([4, 1, 4]);
-    expect(walk(n.key, 1, 2)).toEqual([10, 15]);
-    expect(walk(n.key, -1, 2)).toEqual([10, 30]);
-    expect(walk(off.key, -1, 1)).toEqual([10]);
+    // 35 is above the maximum, so nothing happens.
+    expect(walk(n.key, 1, 2)).toEqual([30, 30]);
+    expect(walk(n.key, -1, 5)).toEqual([25, 20, 15, 10, 10]);
+    expect(walk(off.key, -1, 2)).toEqual([4, 4]);
     s.discard();
-    expect(walk(off.key, 1, 1)).toEqual([20]);
+    expect(walk(off.key, 1, 1)).toEqual([24]);
     expect(walk(c.key, 1, 2)).toEqual([true, false]);
+  });
+
+  it('goes round at the limits when the image does, and has no steps with a step of 0', () => {
+    const { m, f, store } = small();
+    const n = f.numeric('N', { min: 10, max: 20, step: 5 }, { store, offset: 0, standard: 20 });
+    const none = f.numeric('No step', { min: 0, max: 20, step: 0 }, { store, offset: 1, standard: 3 });
+    const s = open(m);
+    s.setRuntimeProvider({ resolveText: () => null, dynamicRows: () => [], subscribe: () => () => {}, numberRules: () => ({ wraps: true, grid: 'keep', outside: 'refuse' }) });
+    const walk = (key: string, dir: 1 | -1, times: number): unknown[] => Array.from({ length: times }, () => { s.step(key, dir); return s.getValue(key); });
+    expect(walk(n.key, 1, 2)).toEqual([10, 15]);
+    expect(walk(n.key, -1, 2)).toEqual([10, 20]);
+    s.setValue(n.key, 18);
+    expect(walk(n.key, 1, 1)).toEqual([18]);
+    expect(walk(none.key, 1, 1)).toEqual([3]);
+    expect(rowNamed(s, 'N')!.range).toMatchObject({ min: 10, max: 20, step: 5, wraps: true, outside: 'refuse' });
   });
 
   it('lists changes once per variable, and saves, discards and loads defaults', () => {
